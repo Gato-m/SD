@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #1976D2;
+      --bg: #F4F6F8;
+      --surface: #FFFFFF;
+      --text-main: #212121;
+      --text-muted: #757575;
+      --accent-group: #2E7D32;  /* Zaļa krāsa grupu produktiem, apļiem un checkbox */
+      --accent-parish: #D32F2F; /* Sarkana kreisā mala atsevišķajiem pagastiem */
+    }
+
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0 0 48px 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-bar {
+      background-color: var(--surface);
+      height: 56px;
+      padding: 0 16px 15px 10px; /* kreisajā malā 0, lai logo ir pilnā augstumā */
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-sizing: border-box;
+    }
+
+    .app-logo {
+      height: 90%;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      flex-shrink: 0;
+      margin: 15px 15px;
+    }
+
+    .app-title-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .sheet-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .container {
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-size: 17px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #000;
+      margin: 18px 0 15px 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: 12px;
+      border-left: 5px solid var(--accent-group);
+      padding: 14px 16px;
+      margin-bottom: 13px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .card-clickable {
+      cursor: pointer;
+    }
+
+    .card-clickable:active {
+      transform: scale(0.99);
+    }
+
+    .card.checked {
+      opacity: 0.55;
+      background-color: #FAFAFA;
+    }
+
+    .card.checked .card-title {
+      text-decoration: line-through;
+    }
+
+    .card-parish {
+      border-left: 5px solid var(--accent-parish);
+    }
+
+    /* Zaļš aplis ar baltiem cipariem kartītes sākumā */
+    .qty-circle {
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      border-radius: 50%;
+      background-color: var(--accent-group);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-right: 8px;
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 17.33px;
+      font-weight: 500;
+      padding-bottom: 5px;
+    }
+
+    .card-sub {
+      font-size: 15px;
+      line-height: 1.3em;
+      color: var(--text-muted);
+    }
+
+    input[type="checkbox"] {
+      width: 24px;
+      height: 24px;
+      accent-color: var(--accent-group);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .loader {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-muted);
+    }
+
+    /* Bottom Sheet / Modal sadalījumam pa pagastiem */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 200;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .bottom-sheet {
+      background: var(--surface);
+      width: 100%;
+      max-width: 600px;
+      max-height: 75vh;
+      border-radius: 20px 20px 0 0;
+      padding: 16px 20px 28px 20px;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.18);
+      overflow-y: auto;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #CFD8DC;
+      border-radius: 2px;
+      margin: 0 auto 12px auto;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #ECEFF1;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .close-btn {
+      background: #F1F3F4;
+      border: none;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 4px;
+      border-bottom: 1px solid #F5F5F5;
+      font-size: 15px;
+    }
+
+    /* Balti cipari uz zaļa fona atvērtajā sarakstā */
+    .breakdown-qty {
+      font-weight: 700;
+      color: #FFFFFF;
+      background-color: var(--accent-group);
+      padding: 4px 11px;
+      border-radius: 12px;
+      min-width: 24px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-bar">
+    <img class="app-logo" src="data:image/png;base64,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LnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgMTAuMC1jMDAwIDc5LmNhMTY4M2EsIDIwMjYvMDkvMDItMTg6NDE6MzUgICAgICAgICI+IDxyZGY6UkRGIHhtbG5zOnJkZj0iaHR0cDovL3d3dy53My5vcmcvMTk5OS8wMi8yMi1yZGYtc3ludGF4LW5zIyI+IDxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSIiIHhtbG5zOnhtcD0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLyIgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIiB4bWxuczpwaG90b3Nob3A9Imh0dHA6Ly9ucy5hZG9iZS5jb20vcGhvdG9zaG9wLzEuMC8iIHhtbG5zOnhtcE1NPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvbW0vIiB4bWxuczpzdEV2dD0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL3NUeXBlL1Jlc291cmNlRXZlbnQjIiB4bXA6Q3JlYXRvclRvb2w9IkFkb2JlIFBob3Rvc2hvcCAyOC4wIChNYWNpbnRvc2gpIiB4bXA6Q3JlYXRlRGF0ZT0iMjAyNi0xMi0xNFQxMDowNTowMyswMjowMCIgeG1wOk1vZGlmeURhdGU9IjIwMjYtMTItMTRUMTA6MDY6MDArMDI6MDAiIHhtcDpNZXRhZGF0YURhdGU9IjIwMjYtMTItMTRUMTA6MDY6MDArMDI6MDAiIGRjOmZvcm1hdD0iaW1hZ2UvcG5nIiBwaG90b3Nob3A6Q29sb3JNb2RlPSIzIiBwaG90b3Nob3A6SUNDUHJvZmlsZT0ic1JHQiBJRUM2MTk2Ni0yLjEiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6NTBlYTkwMjAtYmE5Ny00NWVkLWJiYTUtZGQwYWYyNzFhYTY3IiB4bXBNTTpEb2N1bWVudElEPSJ4bXAuZGlkOjUwZWE5MDIwLWJhOTctNDVlZC1iYmE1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" alt="Logo">
+    <div class="app-title-wrap">
+      <h1 class="app-title" id="sheetTitle">Ielādē...</h1>
+      <span class="sheet-badge" id="sheetSub"></span>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="loader" class="loader">Nolasa jaunākās lapas datus...</div>
+
+    <div id="content" style="display:none;">
+      <div class="section-label">Kopējās preces (pasūtījumam)</div>
+      <div id="productsList"></div>
+
+      <div class="section-label">Individuālie pieprasījumi (Piezīmes)</div>
+      <div id="parishList"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet sadalījumam pa pagastiem -->
+  <div class="modal-backdrop" id="breakdownModal" onclick="closeModal(event)">
+    <div class="bottom-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 class="sheet-title" id="modalProductTitle">Produkts</h2>
+          <div class="card-sub" id="modalTotalLabel"></div>
+        </div>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div id="breakdownList"></div>
+    </div>
+  </div>
+
+  <script>
+    let productsCache = [];
+
+    window.onload = function() {
+      google.script.run.withSuccessHandler(renderData).getSheetData();
+    };
+
+    function renderData(data) {
+      productsCache = data.products || [];
+
+      document.getElementById('loader').style.display = 'none';
+      document.getElementById('content').style.display = 'block';
+      document.getElementById('sheetTitle').innerText = data.title || 'Biroja preces';
+      document.getElementById('sheetSub').innerText = data.sheetName ? 'Lapas: ' + data.sheetName : '';
+
+      const prodContainer = document.getElementById('productsList');
+      prodContainer.innerHTML = '';
+
+      productsCache.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card card-clickable' + (p.isChecked ? ' checked' : '');
+        card.onclick = () => openBreakdown(idx);
+
+        card.innerHTML = `
+          <div class="qty-circle">${p.total}</div>
+          <div class="card-info">
+            <span class="card-title">${p.name}</span>
+          </div>
+          <input type="checkbox" ${p.isChecked ? 'checked' : ''}
+            onclick="event.stopPropagation()"
+            onchange="handleProductCheck(this, ${p.checkedRow}, ${p.colIndex})">
+        `;
+        prodContainer.appendChild(card);
+      });
+
+      const parishContainer = document.getElementById('parishList');
+      parishContainer.innerHTML = '';
+
+      (data.specialRequests || []).forEach(req => {
+        const card = document.createElement('div');
+        card.className = 'card card-parish' + (req.isChecked ? ' checked' : '');
+        card.innerHTML = `
+          <div class="card-info">
+            <span class="card-title">${req.parish}</span>
+            <span class="card-sub">${req.note}</span>
+          </div>
+          <input type="checkbox" ${req.isChecked ? 'checked' : ''}
+            onchange="handleNoteCheck(this, ${req.rowIndex}, ${req.statusCol})">
+        `;
+        parishContainer.appendChild(card);
+      });
+    }
+
+    function openBreakdown(productIdx) {
+      const p = productsCache[productIdx];
+      if (!p) return;
+
+      document.getElementById('modalProductTitle').innerText = p.name;
+      document.getElementById('modalTotalLabel').innerText = 'Kopā: ' + p.total;
+
+      const listEl = document.getElementById('breakdownList');
+      listEl.innerHTML = '';
+
+      if (!p.breakdown || p.breakdown.length === 0) {
+        listEl.innerHTML = '<div class="card-sub" style="padding: 12px 0;">Nevienam pagastam šī prece nav norādīta.</div>';
+      } else {
+        p.breakdown.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'breakdown-row';
+          row.innerHTML = `
+            <span>${item.parish}</span>
+            <span class="breakdown-qty">${item.qty}</span>
+          `;
+          listEl.appendChild(row);
+        });
+      }
+
+      document.getElementById('breakdownModal').classList.add('open');
+    }
+
+    function closeModal(event) {
+      if (!event || event.target.id === 'breakdownModal') {
+        document.getElementById('breakdownModal').classList.remove('open');
+      }
+    }
+
+    function handleProductCheck(checkbox, rowIndex, colIndex) {
+      const card = checkbox.closest('.card');
+      card.classList.toggle('checked', checkbox.checked);
+      google.script.run.toggleProductCheck(rowIndex, colIndex, checkbox.checked);
+    }
+
+    function handleNoteCheck(checkbox, rowIndex, colIndex) {
+      const card = checkbox.closest('.card');
+      card.classList.toggle('checked', checkbox.checked);
+      google.script.run.toggleNoteCheck(rowIndex, colIndex, checkbox.checked);
+    }
+  </script>
+</body>
+</html>
