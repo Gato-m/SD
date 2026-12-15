@@ -1,11 +1,17 @@
 <!DOCTYPE html>
-<html>
+<html lang="lv">
 <head>
-  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Biroja preces">
+  <title>Biroja preces</title>
+
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-  <link rel="apple-touch-icon" sizes="180x180" href="sd_icon.png">
-  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="sd_icon.png?v=2">
+  <link rel="manifest" href="manifest.json?v=2">
 
   <style>
     :root {
@@ -14,8 +20,8 @@
       --surface: #FFFFFF;
       --text-main: #212121;
       --text-muted: #757575;
-      --accent-group: #2E7D32;  /* Zaļa krāsa grupu produktiem, apļiem un checkbox */
-      --accent-parish: #D32F2F; /* Sarkana kreisā mala atsevišķajiem pagastiem */
+      --accent-group: #2E7D32;
+      --accent-parish: #D32F2F;
     }
 
     body {
@@ -30,7 +36,7 @@
     .app-bar {
       background-color: var(--surface);
       height: 56px;
-      padding: 0 16px 15px 10px; /* kreisajā malā 0, lai logo ir pilnā augstumā */
+      padding: 0 16px 15px 10px;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -95,28 +101,12 @@
       transition: opacity 0.2s, transform 0.1s;
     }
 
-    .card-clickable {
-      cursor: pointer;
-    }
+    .card-clickable { cursor: pointer; }
+    .card-clickable:active { transform: scale(0.99); }
+    .card.checked { opacity: 0.55; background-color: #FAFAFA; }
+    .card.checked .card-title { text-decoration: line-through; }
+    .card-parish { border-left: 5px solid var(--accent-parish); }
 
-    .card-clickable:active {
-      transform: scale(0.99);
-    }
-
-    .card.checked {
-      opacity: 0.55;
-      background-color: #FAFAFA;
-    }
-
-    .card.checked .card-title {
-      text-decoration: line-through;
-    }
-
-    .card-parish {
-      border-left: 5px solid var(--accent-parish);
-    }
-
-    /* Zaļš aplis ar baltiem cipariem kartītes sākumā */
     .qty-circle {
       width: 38px;
       height: 38px;
@@ -166,7 +156,6 @@
       color: var(--text-muted);
     }
 
-    /* Bottom Sheet / Modal sadalījumam pa pagastiem */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -177,9 +166,7 @@
       justify-content: center;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .bottom-sheet {
       background: var(--surface);
@@ -215,11 +202,7 @@
       margin-bottom: 12px;
     }
 
-    .sheet-title {
-      font-size: 18px;
-      font-weight: 700;
-      margin: 0;
-    }
+    .sheet-title { font-size: 18px; font-weight: 700; margin: 0; }
 
     .close-btn {
       background: #F1F3F4;
@@ -241,7 +224,6 @@
       font-size: 15px;
     }
 
-    /* Balti cipari uz zaļa fona atvērtajā sarakstā */
     .breakdown-qty {
       font-weight: 700;
       color: #FFFFFF;
@@ -256,6 +238,7 @@
 <body>
 
   <div class="app-bar">
+    <img class="app-logo" src="sd_icon.png" alt="Logo">
     <div class="app-title-wrap">
       <h1 class="app-title" id="sheetTitle">Ielādē...</h1>
       <span class="sheet-badge" id="sheetSub"></span>
@@ -274,7 +257,6 @@
     </div>
   </div>
 
-  <!-- Bottom Sheet sadalījumam pa pagastiem -->
   <div class="modal-backdrop" id="breakdownModal" onclick="closeModal(event)">
     <div class="bottom-sheet" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
@@ -290,11 +272,26 @@
   </div>
 
   <script>
+    // IEVIETO ŠEIT SAVU GOOGLE APPS SCRIPT WEB APP SAITI (beidzas ar /exec)
+    const API_URL = 'https://script.google.com/macros/s/TAVS_DEPLOYMENT_ID/exec';
+
     let productsCache = [];
 
     window.onload = function() {
-      google.script.run.withSuccessHandler(renderData).getSheetData();
+      loadSheetData();
     };
+
+    async function loadSheetData() {
+      const loader = document.getElementById('loader');
+      try {
+        const res = await fetch(`${API_URL}?action=getData`, { redirect: 'follow' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        renderData(data);
+      } catch (err) {
+        loader.innerText = 'Neizdevās nolasīt datus: ' + err.message;
+      }
+    }
 
     function renderData(data) {
       productsCache = data.products || [];
@@ -375,16 +372,18 @@
       }
     }
 
-    function handleProductCheck(checkbox, rowIndex, colIndex) {
+    async function handleProductCheck(checkbox, rowIndex, colIndex) {
       const card = checkbox.closest('.card');
       card.classList.toggle('checked', checkbox.checked);
-      google.script.run.toggleProductCheck(rowIndex, colIndex, checkbox.checked);
+      const url = `${API_URL}?action=toggleProduct&row=${rowIndex}&col=${colIndex}&checked=${checkbox.checked}`;
+      await fetch(url, { redirect: 'follow' });
     }
 
-    function handleNoteCheck(checkbox, rowIndex, colIndex) {
+    async function handleNoteCheck(checkbox, rowIndex, colIndex) {
       const card = checkbox.closest('.card');
       card.classList.toggle('checked', checkbox.checked);
-      google.script.run.toggleNoteCheck(rowIndex, colIndex, checkbox.checked);
+      const url = `${API_URL}?action=toggleNote&row=${rowIndex}&col=${colIndex}&checked=${checkbox.checked}`;
+      await fetch(url, { redirect: 'follow' });
     }
   </script>
 </body>
