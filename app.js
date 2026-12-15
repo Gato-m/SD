@@ -1,5 +1,5 @@
 // IEVIETO ŠEIT SAVU GOOGLE APPS SCRIPT WEB APP SAITI (beidzas ar /exec)
-const API_URL = 'AKfycbw4fV6Zmhop4eVZEkPBuYdTtG9mr17yoA6BjRqFxAypstctgS_oAPfx71qPkj3NT7_t/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbw4fV6Zmhop4eVZEkPBuYdTtG9mr17yoA6BjRqFxAypstctgS_oAPfx71qPkj3NT7_t/exec';
 
 const TABS = [
   { id: 0, label: 'Biroja preces', icon: 'inventory_2' },
