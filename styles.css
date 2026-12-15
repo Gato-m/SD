@@ -33,7 +33,7 @@ body {
 }
 
 .app-logo {
-  height: 120%;
+  height: 160%;
   width: auto;
   display: block;
   object-fit: contain;
@@ -262,4 +262,8 @@ input[type="checkbox"] {
   border-radius: 12px;
   min-width: 24px;
   text-align: center;
+}
+
+.vacation-summary {
+  margin-bottom: 20px;
 }
