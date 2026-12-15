@@ -166,6 +166,7 @@ body {
 .card.checked {
   opacity: 0.55;
   background-color: #FAFAFA;
+  border-left: none;
 }
 
 .card-parish {
