@@ -9,6 +9,7 @@ const TABS = [
 
 let currentTab = 0;
 let productsCache = [];
+let vacationItemsCache = [];
 
 window.onload = function () {
   renderBottomNav();
@@ -56,11 +57,13 @@ async function switchTab(tabIndex) {
 function renderTabData(tabIndex, data) {
   document.getElementById('loader').style.display = 'none';
   document.getElementById('content').style.display = 'block';
-  document.getElementById('sheetTitle').innerText = data.title || 'Tabula';
+  document.getElementById('sheetTitle').innerText = data.title || (tabIndex === 1 ? 'Atvaļinājumi' : 'Tabula');
   document.getElementById('sheetSub').innerText = data.sheetName ? 'Lapas: ' + data.sheetName : '';
 
   if (tabIndex === 0) {
     renderOfficeMode(data);
+  } else if (tabIndex === 1) {
+    renderVacationMode(data);
   } else {
     renderGenericMode(tabIndex, data);
   }
@@ -68,6 +71,7 @@ function renderTabData(tabIndex, data) {
 
 function renderOfficeMode(data) {
   productsCache = data.products || [];
+  vacationItemsCache = [];
 
   document.getElementById('section1Label').innerText = 'Kopējās preces (pasūtījumam)';
   document.getElementById('section2Label').style.display = 'block';
@@ -111,8 +115,48 @@ function renderOfficeMode(data) {
   });
 }
 
+function renderVacationMode(data) {
+  productsCache = [];
+  vacationItemsCache = data.items || [];
+
+  const count = typeof data.totalOnLeave === 'number' ? data.totalOnLeave : vacationItemsCache.length;
+  const dateSuffix = data.dateLabel ? ` (${data.dateLabel})` : '';
+
+  document.getElementById('section1Label').innerText = `Šodien atvaļinājumā${dateSuffix}`;
+  document.getElementById('section2Label').style.display = 'none';
+  document.getElementById('list2').innerHTML = '';
+
+  const container = document.getElementById('list1');
+  container.innerHTML = `
+    <div class="vacation-summary">
+      Atvaļinājumā šodien: <strong>${count}</strong>
+    </div>
+  `;
+
+  if (vacationItemsCache.length === 0) {
+    container.innerHTML += '<div class="empty-state">Šodien neviens darbinieks nav atvaļinājumā.</div>';
+    return;
+  }
+
+  vacationItemsCache.forEach((person, idx) => {
+    const card = document.createElement('div');
+    card.className = 'card card-clickable';
+    card.onclick = () => openVacationSheet(idx);
+
+    card.innerHTML = `
+      <div class="card-info">
+        <span class="card-title">${person.name}</span>
+      </div>
+      <div class="vacation-dates">${person.period}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
 function renderGenericMode(tabIndex, data) {
   productsCache = [];
+  vacationItemsCache = [];
+
   document.getElementById('section1Label').innerText = 'Ieraksti no tabulas';
   document.getElementById('section2Label').style.display = 'none';
   document.getElementById('list2').innerHTML = '';
@@ -162,6 +206,23 @@ function openBreakdown(productIdx) {
       listEl.appendChild(row);
     });
   }
+
+  document.getElementById('breakdownModal').classList.add('open');
+}
+
+function openVacationSheet(idx) {
+  const person = vacationItemsCache[idx];
+  if (!person) return;
+
+  document.getElementById('modalProductTitle').innerText = person.name;
+  document.getElementById('modalTotalLabel').innerText = person.period;
+
+  const listEl = document.getElementById('breakdownList');
+  listEl.innerHTML = `
+    <div class="breakdown-row" style="border-bottom: none; padding-top: 12px;">
+      <span>${person.details || 'darbinieka atvalinājumu apraksts un izmantotās dienas'}</span>
+    </div>
+  `;
 
   document.getElementById('breakdownModal').classList.add('open');
 }
