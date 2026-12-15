@@ -135,18 +135,23 @@ body {
 .card-parish { border-left: 5px solid var(--accent-parish); }
 
 .qty-circle {
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  max-width: 34px;
+  margin-right: 12px;
   border-radius: 50%;
-  background-color: var(--accent-parish);
-  color: #FFFFFF;
-  font-weight: 700;
-  font-size: 15px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  overflow: hidden;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-right 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .card-info {
@@ -157,10 +162,25 @@ body {
   flex: 1;
 }
 
+.card.checked .qty-circle {
+  max-width: 0;
+  margin-right: 0;
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+}
+
 .card-title {
   font-size: 17.33px;
   font-weight: 500;
   padding-bottom: 5px;
+  display: inline-block;
+  transform: translateX(0);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.card.checked .card-title {
+  transform: translateX(-4px);
 }
 
 .card-sub {
@@ -218,7 +238,7 @@ input[type="checkbox"] {
 }
 
 .nav-btn .material-icons {
-  font-size: 22px;
+  font-size: 34px;
 }
 
 .nav-btn.active {
