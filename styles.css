@@ -1,10 +1,10 @@
 :root {
-  --primary: #1976D2;
+  --primary: #df1212;
   --bg: #F4F6F8;
   --surface: #FFFFFF;
   --text-main: #212121;
   --text-muted: #757575;
-  --accent-group: #2E7D32;
+  --accent-group: #df1212;
   --accent-parish: #df1212;
   --nav-height: 60px;
 }

@@ -78,6 +78,35 @@ function renderBottomNav() {
   });
 }
 
+async function refreshCurrentTab() {
+  const btn = document.getElementById('refreshBtn');
+  if (btn) btn.classList.add('spinning');
+
+  delete tabDataCache[currentTab];
+  saveToLocalStorage();
+
+  document.getElementById('content').style.display = 'none';
+  const loader = document.getElementById('loader');
+  loader.style.display = 'block';
+  loader.innerText = 'Atsvaidzina datus...';
+
+  try {
+    let res = await fetch(`${API_URL}?action=clearCache&tab=${currentTab}`, { redirect: 'follow' });
+    if (!res.ok) {
+      res = await fetch(`${API_URL}?action=getData&tab=${currentTab}`, { redirect: 'follow' });
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    tabDataCache[currentTab] = data;
+    saveToLocalStorage();
+    renderTabData(currentTab, data);
+  } catch (err) {
+    loader.innerText = 'Neizdevās atsvaidzināt datus: ' + err.message;
+  } finally {
+    if (btn) btn.classList.remove('spinning');
+  }
+}
+
 async function switchTab(tabIndex, forceRefresh = false) {
   currentTab = tabIndex;
   document.querySelectorAll('.nav-btn').forEach(btn => {
