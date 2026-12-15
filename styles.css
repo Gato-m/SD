@@ -164,6 +164,8 @@ display: inline-flex;
   flex-shrink: 0;
   width: 34px;
   height: 34px;
+  color: var(--surface);
+  background-color: var(--primary);
   margin-right: 12px;
   border-radius: 50%;
   display: inline-flex;
@@ -189,6 +191,7 @@ display: inline-flex;
   gap: 2px;
   padding-right: 8px;
   flex: 1;
+  min-width: 0;
 }
 
 .card-title {
@@ -201,7 +204,7 @@ display: inline-flex;
 }
 
 .card.checked .card-title {
-  transform: translateX(-6px);
+  transform: translateX(-46px);
 }
 
 .card-sub {
@@ -238,7 +241,7 @@ input[type="checkbox"] {
   box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
   z-index: 150;
   border-top: 1px solid #ECEFF1;
-  padding-bottom: 20px;
+  padding: 15px 5px 20px;
 }
 
 .nav-btn {
@@ -487,4 +490,72 @@ input[type="checkbox"] {
   background-color: var(--primary);
   border-radius: 8px 0 0 8px;
   transition: width 0.25s ease;
+}
+
+.budget-cat-card.is-depleted .budget-cat-name {
+  color: var(--primary);
+}
+
+.budget-cat-card.is-depleted .budget-cat-values {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.gauge-center-text {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  text-align: center;
+  width: 100%;
+  pointer-events: none;
+  line-height: 1.2;
+}
+
+.gauge-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.gauge-annual {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.gauge-currency-sm {
+  font-size: 11px;
+  font-weight: 500;
+  margin-left: 3px;
+}
+
+.gauge-status {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-main);
+  margin-bottom: 2px;
+}
+
+.gauge-status.overspent {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.gauge-amount {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.15;
+}
+
+.gauge-amount.overspent {
+  color: var(--primary);
+}
+
+.gauge-currency {
+  font-size: 15px;
+  font-weight: 600;
+  margin-left: 3px;
 }

@@ -258,7 +258,9 @@ function renderBudgetMode(data) {
       <div class="gauge-wrap">
         ${buildMonthlyGaugeSvg(totalBudget, totalSpent, monthlyTotals, isOverspent)}
         <div class="gauge-center-text">
-          <div class="gauge-status ${isOverspent ? 'overspent' : ''}">${isOverspent ? 'Pārtērēts' : 'Iztērēts'}</div>
+          <div class="gauge-label">budžets</div>
+          <div class="gauge-annual">${formatEur(totalBudget)}<span class="gauge-currency-sm">EUR</span></div>
+          <div class="gauge-status ${isOverspent ? 'overspent' : ''}">${isOverspent ? 'PĀRTĒRĒTS' : 'Iztērēts'}</div>
           <div class="gauge-amount ${isOverspent ? 'overspent' : ''}">${formatEur(displayAmount)}<span class="gauge-currency">EUR</span></div>
         </div>
       </div>
@@ -272,9 +274,10 @@ function renderBudgetMode(data) {
     const budget = Number(cat.budget) || 0;
     const spent = Number(cat.spent) || 0;
     const pct = budget > 0 ? Math.min(100, Math.max(0, (spent / budget) * 100)) : 0;
+    const isDepleted = budget > 0 && spent >= budget;
 
     const card = document.createElement('div');
-    card.className = 'budget-cat-card';
+    card.className = 'budget-cat-card' + (isDepleted ? ' is-depleted' : '');
     card.innerHTML = `
       <div class="budget-cat-header">
         <span class="budget-cat-name">${cat.name}</span>
