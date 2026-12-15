@@ -57,13 +57,16 @@ async function switchTab(tabIndex) {
 function renderTabData(tabIndex, data) {
   document.getElementById('loader').style.display = 'none';
   document.getElementById('content').style.display = 'block';
-  document.getElementById('sheetTitle').innerText = data.title || (tabIndex === 1 ? 'Atvaļinājumi' : 'Tabula');
+  document.getElementById('sheetTitle').innerText =
+    data.title || (tabIndex === 1 ? 'Atvaļinājumi' : tabIndex === 2 ? 'Naudas plūsma 2026' : 'Tabula');
   document.getElementById('sheetSub').innerText = data.sheetName ? 'Lapas: ' + data.sheetName : '';
 
   if (tabIndex === 0) {
     renderOfficeMode(data);
   } else if (tabIndex === 1) {
     renderVacationMode(data);
+  } else if (tabIndex === 2) {
+    renderBudgetMode(data);
   } else {
     renderGenericMode(tabIndex, data);
   }
@@ -150,6 +153,123 @@ function renderVacationMode(data) {
       <div class="vacation-dates">${person.period}</div>
     `;
     container.appendChild(card);
+  });
+}
+
+function renderBudgetMode(data) {
+  productsCache = [];
+  vacationItemsCache = [];
+
+  const totalBudget = Number(data.totalBudget) || 0;
+  const totalSpent = Number(data.totalSpent) || 0;
+  const isOverspent = Boolean(data.isOverspent || (totalBudget > 0 && totalSpent > totalBudget));
+  const displayAmount = isOverspent ? Math.max(0, totalSpent - totalBudget) : totalSpent;
+  const monthlyTotals = Array.isArray(data.monthlyTotals) ? data.monthlyTotals : new Array(12).fill(0);
+  const categories = Array.isArray(data.categories) ? data.categories : [];
+
+  document.getElementById('section1Label').innerText = 'Budžeta izpilde pa mēnešiem';
+  document.getElementById('section2Label').style.display = 'block';
+  document.getElementById('section2Label').innerText = 'Tēriņu sadaļas';
+
+  const container1 = document.getElementById('list1');
+  container1.innerHTML = `
+    <div class="budget-gauge-card">
+      <div class="gauge-wrap">
+        ${buildMonthlyGaugeSvg(totalBudget, totalSpent, monthlyTotals, isOverspent)}
+        <div class="gauge-center-text">
+          <div class="gauge-status ${isOverspent ? 'overspent' : ''}">${isOverspent ? 'Pārtērēts' : 'Iztērēts'}</div>
+          <div class="gauge-amount ${isOverspent ? 'overspent' : ''}">${formatEur(displayAmount)}<span class="gauge-currency">EUR</span></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const container2 = document.getElementById('list2');
+  container2.innerHTML = '';
+
+  categories.forEach(cat => {
+    const budget = Number(cat.budget) || 0;
+    const spent = Number(cat.spent) || 0;
+    const pct = budget > 0 ? Math.min(100, Math.max(0, (spent / budget) * 100)) : 0;
+
+    const card = document.createElement('div');
+    card.className = 'budget-cat-card';
+    card.innerHTML = `
+      <div class="budget-cat-header">
+        <span class="budget-cat-name">${cat.name}</span>
+        <span class="budget-cat-values">${formatEur(spent)} / ${formatEur(budget)} EUR</span>
+      </div>
+      <div class="budget-line-track">
+        <div class="budget-line-fill" style="width: ${pct.toFixed(1)}%;"></div>
+      </div>
+    `;
+    container2.appendChild(card);
+  });
+}
+
+function buildMonthlyGaugeSvg(totalBudget, totalSpent, monthlyTotals, isOverspent) {
+  const cx = 170;
+  const cy = 155;
+  const r = 122;
+  const strokeW = 34;
+
+  function polarToCart(angleDeg, radius) {
+    const rad = (angleDeg * Math.PI) / 180;
+    return {
+      x: cx + radius * Math.cos(rad),
+      y: cy - radius * Math.sin(rad)
+    };
+  }
+
+  function arcPath(startDeg, endDeg, radius) {
+    const start = polarToCart(startDeg, radius);
+    const end = polarToCart(endDeg, radius);
+    const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+    const sweep = endDeg < startDeg ? 1 : 0;
+    return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} ${sweep} ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+  }
+
+  const ratio = isOverspent ? 1 : (totalBudget > 0 ? Math.min(1, Math.max(0, totalSpent / totalBudget)) : 0);
+  const spentEndDeg = 180 - ratio * 180;
+
+  const baseColor = isOverspent ? '#D32F2F' : '#E0E4E8';
+  const spentColor = '#D32F2F';
+
+  const monthSum = monthlyTotals.reduce((acc, v) => acc + (Number(v) || 0), 0);
+  const ticks = [];
+  let accDeg = 180;
+
+  for (let m = 0; m < 12; m++) {
+    const share = monthSum > 0 ? ((Number(monthlyTotals[m]) || 0) / monthSum) : (1 / 12);
+    const nextDeg = accDeg - share * 180;
+
+    if (m > 0) {
+      const inner = polarToCart(accDeg, r - strokeW / 2);
+      const outer = polarToCart(accDeg, r + strokeW / 2);
+      ticks.push(`<line x1="${inner.x.toFixed(2)}" y1="${inner.y.toFixed(2)}" x2="${outer.x.toFixed(2)}" y2="${outer.y.toFixed(2)}" stroke="#FFFFFF" stroke-width="2" />`);
+    }
+    accDeg = nextDeg;
+  }
+
+  const baseArc = `<path d="${arcPath(180, 0, r)}" fill="none" stroke="${baseColor}" stroke-width="${strokeW}" stroke-linecap="butt" />`;
+  const spentArc = ratio > 0
+    ? `<path d="${arcPath(180, spentEndDeg, r)}" fill="none" stroke="${spentColor}" stroke-width="${strokeW}" stroke-linecap="butt" />`
+    : '';
+
+  return `
+    <svg class="gauge-svg" viewBox="0 0 340 175" xmlns="http://www.w3.org/2000/svg">
+      ${baseArc}
+      ${spentArc}
+      ${ticks.join('')}
+    </svg>
+  `;
+}
+
+function formatEur(val) {
+  const num = Number(val) || 0;
+  return num.toLocaleString('lv-LV', {
+    minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2
   });
 }
 
