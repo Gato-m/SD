@@ -221,7 +221,7 @@ display: inline-flex;
 }
 
 .card.checked .card-title {
-  transform: translateX(-46px);
+  transform: translateX(-5px);
 }
 
 .card-sub {
@@ -429,7 +429,7 @@ input[type="checkbox"] {
 .gauge-center-text {
   position: absolute;
   left: 50%;
-  bottom: 8px;
+  bottom: 18px;
   transform: translateX(-50%);
   text-align: center;
   width: 100%;
@@ -564,7 +564,7 @@ input[type="checkbox"] {
 .gauge-amount {
   font-size: 24px;
   font-weight: 700;
-  color: var(--text-main);
+  color: var(--primary);
   line-height: 1.15;
 }
 
