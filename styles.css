@@ -173,7 +173,7 @@ font-size: 34px;
 }
 
 .card.checked .card-title {
-  transform: translateX(-8px);
+  transform: translateX(0);
 }
 
 .card-parish {

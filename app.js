@@ -210,12 +210,12 @@ function renderVacationMode(data) {
   document.getElementById('section2Label').style.display = 'none';
   document.getElementById('list2').innerHTML = '';
 
-  // const container = document.getElementById('list1');
-  // container.innerHTML = `
-  //   <div class="vacation-summary">
-  //     Atvaļinājumā šodien: <strong>${count}</strong>
-  //   </div>
-  // `;
+  const container = document.getElementById('list1');
+  container.innerHTML = `
+    <div class="vacation-summary">
+      Atvaļinājumā šodien: <strong>${count}</strong>
+    </div>
+  `;
 
   if (vacationItemsCache.length === 0) {
     container.innerHTML += '<div class="empty-state">Šodien neviens darbinieks nav atvaļinājumā.</div>';
