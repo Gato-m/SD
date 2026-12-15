@@ -171,6 +171,23 @@ display: inline-flex;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-right 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card.checked .qty-circle {
+  width: 0;
+  height: 0;
+  margin-right: 0;
+  opacity: 0;
+  transform: scale(0.4);
 }
 
 .qty-value {
@@ -214,8 +231,8 @@ display: inline-flex;
 }
 
 input[type="checkbox"] {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   accent-color: var(--primary);
   cursor: pointer;
   flex-shrink: 0;
@@ -516,6 +533,7 @@ input[type="checkbox"] {
   font-size: 12px;
   color: var(--text-muted);
   margin-bottom: 2px;
+  margin-top:-10px;
 }
 
 .gauge-annual {
@@ -544,7 +562,7 @@ input[type="checkbox"] {
 }
 
 .gauge-amount {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
   color: var(--text-main);
   line-height: 1.15;

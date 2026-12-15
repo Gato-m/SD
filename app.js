@@ -261,7 +261,7 @@ function renderBudgetMode(data) {
           <div class="gauge-label">budžets</div>
           <div class="gauge-annual">${formatEur(totalBudget)}<span class="gauge-currency-sm">EUR</span></div>
           <div class="gauge-status ${isOverspent ? 'overspent' : ''}">${isOverspent ? 'PĀRTĒRĒTS' : 'Iztērēts'}</div>
-          <div class="gauge-amount ${isOverspent ? 'overspent' : ''}">${formatEur(displayAmount)}<span class="gauge-currency">EUR</span></div>
+          <div class="gauge-amount ${isOverspent ? 'overspent' : ''}">${formatEur(displayAmount)}</div>
         </div>
       </div>
     </div>
