@@ -7,15 +7,59 @@ const TABS = [
   { id: 2, label: 'Budžets', icon: 'folder_shared' }
 ];
 
+const STORAGE_KEY = 'sd_tabs_cache_v1';
+
 let currentTab = 0;
 let productsCache = [];
 let vacationItemsCache = [];
 const tabDataCache = {};
 
 window.onload = function () {
+  loadFromLocalStorage();
   renderBottomNav();
-  switchTab(0);
+
+  if (tabDataCache[0]) {
+    renderTabData(0, tabDataCache[0]);
+    prefetchAllTabs(true);
+  } else {
+    switchTab(0);
+    prefetchAllTabs(true);
+  }
 };
+
+function loadFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    Object.keys(parsed).forEach(k => {
+      tabDataCache[Number(k)] = parsed[k];
+    });
+  } catch (e) { }
+}
+
+function saveToLocalStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tabDataCache));
+  } catch (e) { }
+}
+
+async function prefetchAllTabs(silent = false) {
+  try {
+    const res = await fetch(`${API_URL}?action=getAllData`, { redirect: 'follow' });
+    if (!res.ok) return;
+    const allData = await res.json();
+    [0, 1, 2].forEach(idx => {
+      if (allData[idx]) tabDataCache[idx] = allData[idx];
+    });
+    saveToLocalStorage();
+    if (tabDataCache[currentTab]) {
+      renderTabData(currentTab, tabDataCache[currentTab]);
+    }
+  } catch (e) {
+    if (!silent) console.warn('Prefetch error:', e);
+  }
+}
 
 function renderBottomNav() {
   const nav = document.getElementById('bottomNav');
@@ -56,6 +100,7 @@ async function switchTab(tabIndex, forceRefresh = false) {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     tabDataCache[tabIndex] = data;
+    saveToLocalStorage();
     renderTabData(tabIndex, data);
   } catch (err) {
     loader.innerText = 'Neizdevās nolasīt datus: ' + err.message;
@@ -365,6 +410,7 @@ async function handleCheck(checkbox, rowIndex, colIndex, action) {
   const card = checkbox.closest('.card');
   card.classList.toggle('checked', checkbox.checked);
   delete tabDataCache[currentTab];
+  saveToLocalStorage();
   const url = `${API_URL}?action=${action}&tab=${currentTab}&row=${rowIndex}&col=${colIndex}&checked=${checkbox.checked}`;
   await fetch(url, { redirect: 'follow' });
 }
