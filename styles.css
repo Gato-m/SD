@@ -39,7 +39,7 @@ body {
 }
 
 .app-logo {
-  height: 160%;
+  height: 170%;
   width: auto;
   display: block;
   object-fit: contain;
@@ -298,7 +298,7 @@ input[type="checkbox"] {
 }
 
 .nav-btn .material-icons {
-  font-size: 34px;
+  font-size: 30px;
 }
 
 .nav-btn.active {
