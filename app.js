@@ -10,6 +10,7 @@ const TABS = [
 let currentTab = 0;
 let productsCache = [];
 let vacationItemsCache = [];
+const tabDataCache = {};
 
 window.onload = function () {
   renderBottomNav();
@@ -33,11 +34,17 @@ function renderBottomNav() {
   });
 }
 
-async function switchTab(tabIndex) {
+async function switchTab(tabIndex, forceRefresh = false) {
   currentTab = tabIndex;
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.toggle('active', Number(btn.dataset.tab) === tabIndex);
   });
+
+  if (!forceRefresh && tabDataCache[tabIndex]) {
+    document.getElementById('loader').style.display = 'none';
+    renderTabData(tabIndex, tabDataCache[tabIndex]);
+    return;
+  }
 
   document.getElementById('content').style.display = 'none';
   const loader = document.getElementById('loader');
@@ -48,6 +55,7 @@ async function switchTab(tabIndex) {
     const res = await fetch(`${API_URL}?action=getData&tab=${tabIndex}`, { redirect: 'follow' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
+    tabDataCache[tabIndex] = data;
     renderTabData(tabIndex, data);
   } catch (err) {
     loader.innerText = 'Neizdevās nolasīt datus: ' + err.message;
@@ -356,6 +364,7 @@ function closeModal(event) {
 async function handleCheck(checkbox, rowIndex, colIndex, action) {
   const card = checkbox.closest('.card');
   card.classList.toggle('checked', checkbox.checked);
+  delete tabDataCache[currentTab];
   const url = `${API_URL}?action=${action}&tab=${currentTab}&row=${rowIndex}&col=${colIndex}&checked=${checkbox.checked}`;
   await fetch(url, { redirect: 'follow' });
 }
