@@ -59,6 +59,46 @@ body {
   color: #FFFFFF;
 }
 
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header-titles {
+  min-width: 0;
+  flex: 1;
+}
+
+.refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-main, #212121);
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.refresh-btn:active {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.refresh-btn.spinning .material-icons {
+  animation: spin360 0.8s linear infinite;
+}
+
+@keyframes spin360 {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 .container {
   padding: 16px;
   max-width: 600px;
@@ -77,7 +117,7 @@ body {
 .card {
   background: var(--surface);
   border-radius: 12px;
-  border-left: 5px solid var(--accent-group);
+  border-left: 5px solid var(--accent-parish);
   padding: 14px 16px;
   margin-bottom: 13px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
@@ -99,7 +139,7 @@ body {
   height: 38px;
   min-width: 38px;
   border-radius: 50%;
-  background-color: var(--accent-group);
+  background-color: var(--accent-parish);
   color: #FFFFFF;
   font-weight: 700;
   font-size: 15px;
