@@ -277,7 +277,7 @@ input[type="checkbox"] {
   box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
   z-index: 150;
   border-top: 1px solid #ECEFF1;
-  padding: 15px 5px 20px;
+  padding: 15px 15px 20px;
 }
 
 .nav-btn {
@@ -298,7 +298,7 @@ input[type="checkbox"] {
 }
 
 .nav-btn .material-icons {
-  font-size: 30px;
+  font-size: 26px;
 }
 
 .nav-btn.active {
