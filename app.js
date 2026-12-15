@@ -4,7 +4,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbw4fV6Zmhop4eVZEkPBuYdT
 const TABS = [
   { id: 0, label: 'Biroja preces', icon: 'inventory_2' },
   { id: 1, label: 'Atvaļinājumi', icon: 'description' },
-  { id: 2, label: 'Budžets', icon: 'folder_shared' }
+  { id: 2, label: 'Budžets', icon: 'business_center' }
 ];
 
 const STORAGE_KEY = 'sd_tabs_cache_v1';
@@ -210,12 +210,12 @@ function renderVacationMode(data) {
   document.getElementById('section2Label').style.display = 'none';
   document.getElementById('list2').innerHTML = '';
 
-  const container = document.getElementById('list1');
-  container.innerHTML = `
-    <div class="vacation-summary">
-      Atvaļinājumā šodien: <strong>${count}</strong>
-    </div>
-  `;
+  // const container = document.getElementById('list1');
+  // container.innerHTML = `
+  //   <div class="vacation-summary">
+  //     Atvaļinājumā šodien: <strong>${count}</strong>
+  //   </div>
+  // `;
 
   if (vacationItemsCache.length === 0) {
     container.innerHTML += '<div class="empty-state">Šodien neviens darbinieks nav atvaļinājumā.</div>';
