@@ -5,7 +5,7 @@
   --text-main: #212121;
   --text-muted: #757575;
   --accent-group: #2E7D32;
-  --accent-parish: #D32F2F;
+  --accent-parish: #df1212;
   --nav-height: 60px;
 }
 
@@ -20,7 +20,7 @@ body {
 
 .app-bar {
   background-color: var(--accent-parish);
-  height: 56px;
+  height: 59px;
   padding: 16px 16px 15px 10px;
   display: flex;
   align-items: center;
@@ -50,11 +50,13 @@ body {
   font-size: 18px;
   font-weight: 700;
   margin: 0;
+  color: #FFFFFF;
 }
 
 .sheet-badge {
   font-size: 11px;
   color: var(--text-muted);
+  color: #FFFFFF;
 }
 
 .container {
