@@ -1,0 +1,180 @@
+// IEVIETO ŠEIT SAVU GOOGLE APPS SCRIPT WEB APP SAITI (beidzas ar /exec)
+const API_URL = 'AKfycbw4fV6Zmhop4eVZEkPBuYdTtG9mr17yoA6BjRqFxAypstctgS_oAPfx71qPkj3NT7_t/exec';
+
+const TABS = [
+  { id: 0, label: 'Biroja preces', icon: 'inventory_2' },
+  { id: 1, label: 'Atvaļinājumi', icon: 'description' },
+  { id: 2, label: 'Budžets', icon: 'folder_shared' }
+];
+
+let currentTab = 0;
+let productsCache = [];
+
+window.onload = function () {
+  renderBottomNav();
+  switchTab(0);
+};
+
+function renderBottomNav() {
+  const nav = document.getElementById('bottomNav');
+  nav.innerHTML = '';
+
+  TABS.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn' + (t.id === currentTab ? ' active' : '');
+    btn.dataset.tab = t.id;
+    btn.onclick = () => switchTab(t.id);
+    btn.innerHTML = `
+      <span class="material-icons">${t.icon}</span>
+      <span>${t.label}</span>
+    `;
+    nav.appendChild(btn);
+  });
+}
+
+async function switchTab(tabIndex) {
+  currentTab = tabIndex;
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.tab) === tabIndex);
+  });
+
+  document.getElementById('content').style.display = 'none';
+  const loader = document.getElementById('loader');
+  loader.style.display = 'block';
+  loader.innerText = 'Nolasa datus...';
+
+  try {
+    const res = await fetch(`${API_URL}?action=getData&tab=${tabIndex}`, { redirect: 'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    renderTabData(tabIndex, data);
+  } catch (err) {
+    loader.innerText = 'Neizdevās nolasīt datus: ' + err.message;
+  }
+}
+
+function renderTabData(tabIndex, data) {
+  document.getElementById('loader').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+  document.getElementById('sheetTitle').innerText = data.title || 'Tabula';
+  document.getElementById('sheetSub').innerText = data.sheetName ? 'Lapas: ' + data.sheetName : '';
+
+  if (tabIndex === 0) {
+    renderOfficeMode(data);
+  } else {
+    renderGenericMode(tabIndex, data);
+  }
+}
+
+function renderOfficeMode(data) {
+  productsCache = data.products || [];
+
+  document.getElementById('section1Label').innerText = 'Kopējās preces (pasūtījumam)';
+  document.getElementById('section2Label').style.display = 'block';
+  document.getElementById('section2Label').innerText = 'Individuālie pieprasījumi (Piezīmes)';
+
+  const prodContainer = document.getElementById('list1');
+  prodContainer.innerHTML = '';
+
+  productsCache.forEach((p, idx) => {
+    const card = document.createElement('div');
+    card.className = 'card card-clickable' + (p.isChecked ? ' checked' : '');
+    card.onclick = () => openBreakdown(idx);
+
+    card.innerHTML = `
+      <div class="qty-circle">${p.total}</div>
+      <div class="card-info">
+        <span class="card-title">${p.name}</span>
+      </div>
+      <input type="checkbox" ${p.isChecked ? 'checked' : ''}
+        onclick="event.stopPropagation()"
+        onchange="handleCheck(this, ${p.checkedRow}, ${p.colIndex}, 'toggleProduct')">
+    `;
+    prodContainer.appendChild(card);
+  });
+
+  const parishContainer = document.getElementById('list2');
+  parishContainer.innerHTML = '';
+
+  (data.specialRequests || []).forEach(req => {
+    const card = document.createElement('div');
+    card.className = 'card card-parish' + (req.isChecked ? ' checked' : '');
+    card.innerHTML = `
+      <div class="card-info">
+        <span class="card-title">${req.parish}</span>
+        <span class="card-sub">${req.note}</span>
+      </div>
+      <input type="checkbox" ${req.isChecked ? 'checked' : ''}
+        onchange="handleCheck(this, ${req.rowIndex}, ${req.statusCol}, 'toggleNote')">
+    `;
+    parishContainer.appendChild(card);
+  });
+}
+
+function renderGenericMode(tabIndex, data) {
+  productsCache = [];
+  document.getElementById('section1Label').innerText = 'Ieraksti no tabulas';
+  document.getElementById('section2Label').style.display = 'none';
+  document.getElementById('list2').innerHTML = '';
+
+  const container = document.getElementById('list1');
+  container.innerHTML = '';
+
+  (data.items || []).forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card' + (item.isChecked ? ' checked' : '');
+    const circleHtml = item.qty !== '' ? `<div class="qty-circle">${item.qty}</div>` : '';
+    const noteHtml = item.note ? `<span class="card-sub">${item.note}</span>` : '';
+
+    card.innerHTML = `
+      ${circleHtml}
+      <div class="card-info">
+        <span class="card-title">${item.name}</span>
+        ${noteHtml}
+      </div>
+      <input type="checkbox" ${item.isChecked ? 'checked' : ''}
+        onchange="handleCheck(this, ${item.rowIndex}, ${item.checkCol}, 'toggleNote')">
+    `;
+    container.appendChild(card);
+  });
+}
+
+function openBreakdown(productIdx) {
+  const p = productsCache[productIdx];
+  if (!p) return;
+
+  document.getElementById('modalProductTitle').innerText = p.name;
+  document.getElementById('modalTotalLabel').innerText = 'Kopā: ' + p.total;
+
+  const listEl = document.getElementById('breakdownList');
+  listEl.innerHTML = '';
+
+  if (!p.breakdown || p.breakdown.length === 0) {
+    listEl.innerHTML = '<div class="card-sub" style="padding: 12px 0;">Nevienam pagastam šī prece nav norādīta.</div>';
+  } else {
+    p.breakdown.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'breakdown-row';
+      row.innerHTML = `
+        <span>${item.parish}</span>
+        <span class="breakdown-qty">${item.qty}</span>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  document.getElementById('breakdownModal').classList.add('open');
+}
+
+function closeModal(event) {
+  if (!event || event.target.id === 'breakdownModal') {
+    document.getElementById('breakdownModal').classList.remove('open');
+  }
+}
+
+async function handleCheck(checkbox, rowIndex, colIndex, action) {
+  const card = checkbox.closest('.card');
+  card.classList.toggle('checked', checkbox.checked);
+  const url = `${API_URL}?action=${action}&tab=${currentTab}&row=${rowIndex}&col=${colIndex}&checked=${checkbox.checked}`;
+  await fetch(url, { redirect: 'follow' });
+}
