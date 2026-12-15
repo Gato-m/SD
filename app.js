@@ -171,8 +171,7 @@ function renderOfficeMode(data) {
     card.onclick = () => openBreakdown(idx);
 
     card.innerHTML = `
-      <div class="qty-circle">${p.total}</div>
-      <div class="card-info">
+    <div class="qty-circle"><span class="qty-value">${p.total}</span></div>      <div class="card-info">
         <span class="card-title">${p.name}</span>
       </div>
       <input type="checkbox" ${p.isChecked ? 'checked' : ''}
