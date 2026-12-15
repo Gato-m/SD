@@ -1,0 +1,15 @@
+{
+  "name": "Biroja preces",
+  "short_name": "Biroja preces",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F4F6F8",
+  "theme_color": "#2E7D32",
+  "icons": [
+    {
+      "src": "sd_icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
