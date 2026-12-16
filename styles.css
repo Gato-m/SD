@@ -467,7 +467,7 @@ input[type="checkbox"] {
 .gauge-annual {
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-main);
+  color: var(--text-muted);
   margin-bottom: 6px;
 }
 
