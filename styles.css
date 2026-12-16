@@ -277,7 +277,7 @@ input[type="checkbox"] {
   box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
   z-index: 150;
   border-top: 1px solid #ECEFF1;
-  padding: 15px max(5px, calc((100% - 600px) / 2 + 5px)) 20px;
+  padding: 6px max(5px, calc((100% - 600px) / 2 + 5px)) calc(6px + env(safe-area-inset-bottom, 0px));
   box-sizing: content-box;
 }
 
