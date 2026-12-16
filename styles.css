@@ -567,6 +567,5 @@ input[type="checkbox"] {
 }
 
 .budget-cat-card.is-depleted .budget-line-fill {
-  border: 2px solid var(--surface);
-  box-sizing: border-box;
+  background-color:#892300;
 }
