@@ -25,7 +25,7 @@ body {
 
 .app-bar {
   background-color: var(--primary);
-  width: 100%;
+  width: 100vw;
   height: 59px;
   padding: 16px max(12px, calc((100% - 600px) / 2 + 12px)) 15px max(10px, calc((100% - 600px) / 2 + 10px));
   display: flex;
