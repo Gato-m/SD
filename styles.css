@@ -9,6 +9,7 @@
 
 html,
 body {
+  scrollbar-gutter: stable;
   max-width: 100%;
   overflow-x: hidden;
 }
@@ -401,11 +402,11 @@ input[type="checkbox"] {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   font-size: 15px;
   font-weight: 500;
-  color: var(--text-main);
+  color: var(--primary);
 }
 
 .vacation-dates {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--primary);
   white-space: nowrap;
@@ -525,7 +526,7 @@ input[type="checkbox"] {
 
 .budget-cat-name {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--text-main);
 }
 
