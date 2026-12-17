@@ -11,7 +11,7 @@ const TAB_CONFIG = {
 };
 
 const TABS = [
-  { id: 0, label: 'Prombūtne', icon: 'beach_access' },
+  { id: 0, label: 'Prombūtne', icon: 'group' },
   { id: 1, label: 'Biroja preces', icon: 'inventory_2' },
   { id: 2, label: 'Budžets', icon: 'account_balance_wallet' }
 ];
@@ -175,19 +175,32 @@ function renderTabData(tabIndex, data) {
 
 function setOfficeSubView(view) {
   officeSubView = view;
-  if (tabDataCache[currentTab]) {
-    renderTabData(currentTab, tabDataCache[currentTab]);
+  const cached = tabDataCache[currentTab];
+  if (cached) {
+    renderTabData(currentTab, cached);
+  } else {
+    switchTab(currentTab, false);
   }
 }
 
-function toggleParishAccordion(parishName) {
-  if (openParishesSet.has(parishName)) {
-    openParishesSet.delete(parishName);
-  } else {
+function toggleParishAccordion(parishName, headerEl, bodyEl, arrowEl) {
+  const isNowOpen = !openParishesSet.has(parishName);
+  if (isNowOpen) {
     openParishesSet.add(parishName);
+  } else {
+    openParishesSet.delete(parishName);
   }
-  if (tabDataCache[currentTab]) {
-    renderTabData(currentTab, tabDataCache[currentTab]);
+
+  if (bodyEl && arrowEl) {
+    bodyEl.style.display = isNowOpen ? 'block' : 'none';
+    arrowEl.style.transform = isNowOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    if (headerEl) headerEl.classList.toggle('is-open', isNowOpen);
+    return;
+  }
+
+  const cached = tabDataCache[currentTab];
+  if (cached) {
+    renderTabData(currentTab, cached);
   }
 }
 
@@ -234,10 +247,23 @@ async function handleParishIssueCheck(checkbox, parishName, productName, rowInde
   issuedStateCache[itemKey] = checked;
 
   const row = checkbox.closest('.parish-item-row');
-  if (row) row.classList.toggle('checked', checked);
+  if (row) {
+    row.classList.toggle('checked', checked);
+  }
 
-  delete tabDataCache[currentTab];
-  saveToLocalStorage();
+  const cached = tabDataCache[currentTab];
+  if (cached && Array.isArray(cached.products)) {
+    cached.products.forEach(prod => {
+      if (prod.name === productName && Array.isArray(prod.breakdown)) {
+        prod.breakdown.forEach(b => {
+          if (String(b.parish || '').trim() === parishName) {
+            b.isIssued = checked;
+          }
+        });
+      }
+    });
+    saveToLocalStorage();
+  }
 
   const params = new URLSearchParams({
     action: 'toggleIssued',
@@ -266,94 +292,110 @@ function renderOfficeMode(data) {
   prodContainer.innerHTML = '';
   parishContainer.innerHTML = '';
 
-  const switcherHtml = `
-    <div class="subview-switch" style="display:flex; gap:8px; margin-bottom:14px;">
-      <button type="button" class="subview-btn ${officeSubView === 'products' ? 'active' : ''}"
-        onclick="setOfficeSubView('products')">Pēc precēm</button>
-      <button type="button" class="subview-btn ${officeSubView === 'parishes' ? 'active' : ''}"
-        onclick="setOfficeSubView('parishes')">Pēc pagastiem</button>
-    </div>
-  `;
+  const switchBar = document.createElement('div');
+  switchBar.className = 'subview-switch';
+
+  const btnProducts = document.createElement('button');
+  btnProducts.type = 'button';
+  btnProducts.className = 'subview-btn' + (officeSubView === 'products' ? ' active' : '');
+  btnProducts.textContent = 'Pēc precēm';
+  btnProducts.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setOfficeSubView('products');
+  });
+
+  const btnParishes = document.createElement('button');
+  btnParishes.type = 'button';
+  btnParishes.className = 'subview-btn' + (officeSubView === 'parishes' ? ' active' : '');
+  btnParishes.textContent = 'Pēc pagastiem';
+  btnParishes.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setOfficeSubView('parishes');
+  });
+
+  switchBar.appendChild(btnProducts);
+  switchBar.appendChild(btnParishes);
 
   if (officeSubView === 'parishes') {
     document.getElementById('section1Label').style.display = 'block';
-    document.getElementById('section1Label').innerText = 'Sadalījums pa pagastiem';
+    document.getElementById('section1Label').innerText = 'Preču pieprasījums';
     document.getElementById('section2Label').style.display = 'none';
 
-    prodContainer.innerHTML = switcherHtml;
+    prodContainer.appendChild(switchBar);
 
     const parishes = buildParishListFromProducts(productsCache);
     if (parishes.length === 0) {
-      prodContainer.innerHTML += '<div class="empty-state">Nav pieteiktu preču pa pagastiem.</div>';
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'Nav pieteiktu preču pa pagastiem.';
+      prodContainer.appendChild(empty);
       return;
     }
 
     parishes.forEach(pGroup => {
       const isOpen = openParishesSet.has(pGroup.parish);
+
       const wrap = document.createElement('div');
       wrap.className = 'card parish-accordion-card';
-      wrap.style.flexDirection = 'column';
-      wrap.style.alignItems = 'stretch';
-      wrap.style.padding = '0';
-      wrap.style.overflow = 'hidden';
 
       const header = document.createElement('div');
-      header.className = 'parish-accordion-header';
-      header.style.display = 'flex';
-      header.style.alignItems = 'center';
-      header.style.justifyContent = 'space-between';
-      header.style.padding = '14px 16px';
-      header.style.cursor = 'pointer';
-      header.onclick = () => toggleParishAccordion(pGroup.parish);
+      header.className = 'parish-accordion-header' + (isOpen ? ' is-open' : '');
 
-      header.innerHTML = `
-        <span class="card-title">${escapeHtml(pGroup.parish)}</span>
-        <span class="material-icons" style="transition:transform 0.2s; transform:rotate(${isOpen ? '180deg' : '0deg'});">expand_more</span>
-      `;
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'card-title';
+      titleSpan.textContent = pGroup.parish;
+
+      const arrowSpan = document.createElement('span');
+      arrowSpan.className = 'material-icons parish-accordion-arrow';
+      arrowSpan.textContent = 'expand_more';
+      arrowSpan.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+
+      header.appendChild(titleSpan);
+      header.appendChild(arrowSpan);
+
+      const listDiv = document.createElement('div');
+      listDiv.className = 'parish-accordion-body';
+      listDiv.style.display = isOpen ? 'block' : 'none';
+
+      header.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleParishAccordion(pGroup.parish, header, listDiv, arrowSpan);
+      });
+
+      pGroup.items.forEach(item => {
+        const itemRow = document.createElement('div');
+        itemRow.className = 'parish-item-row' + (item.isIssued ? ' checked' : '');
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = item.isIssued;
+        cb.addEventListener('click', (e) => e.stopPropagation());
+        cb.addEventListener('change', () => handleParishIssueCheck(
+          cb,
+          item.parish,
+          item.productName,
+          item.rowIndex,
+          item.colIndex
+        ));
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'parish-item-name';
+        labelSpan.textContent = item.productName;
+
+        const qtySpan = document.createElement('strong');
+        qtySpan.className = 'parish-item-qty';
+        qtySpan.textContent = String(item.qty);
+
+        itemRow.appendChild(labelSpan);
+        itemRow.appendChild(qtySpan);
+        itemRow.appendChild(cb);
+        listDiv.appendChild(itemRow);
+      });
+
       wrap.appendChild(header);
-
-      if (isOpen) {
-        const listDiv = document.createElement('div');
-        listDiv.className = 'parish-accordion-body';
-        listDiv.style.borderTop = '1px solid #ECEFF1';
-
-        pGroup.items.forEach(item => {
-          const itemRow = document.createElement('div');
-          itemRow.className = 'parish-item-row' + (item.isIssued ? ' checked' : '');
-          itemRow.style.display = 'flex';
-          itemRow.style.alignItems = 'center';
-          itemRow.style.justifyContent = 'space-between';
-          itemRow.style.gap = '10px';
-          itemRow.style.padding = '10px 16px';
-          itemRow.style.borderBottom = '1px solid #F5F7F8';
-
-          const cb = document.createElement('input');
-          cb.type = 'checkbox';
-          cb.checked = item.isIssued;
-          cb.onchange = () => handleParishIssueCheck(
-            cb,
-            item.parish,
-            item.productName,
-            item.rowIndex,
-            item.colIndex
-          );
-
-          const labelSpan = document.createElement('span');
-          labelSpan.style.flex = '1';
-          labelSpan.textContent = item.productName;
-
-          const qtySpan = document.createElement('strong');
-          qtySpan.textContent = String(item.qty);
-
-          itemRow.appendChild(labelSpan);
-          itemRow.appendChild(qtySpan);
-          itemRow.appendChild(cb);
-          listDiv.appendChild(itemRow);
-        });
-
-        wrap.appendChild(listDiv);
-      }
-
+      wrap.appendChild(listDiv);
       prodContainer.appendChild(wrap);
     });
 
@@ -366,7 +408,7 @@ function renderOfficeMode(data) {
   document.getElementById('section2Label').style.display = 'block';
   document.getElementById('section2Label').innerText = 'Individuālie pieprasījumi (Piezīmes)';
 
-  prodContainer.innerHTML = switcherHtml;
+  prodContainer.appendChild(switchBar);
 
   productsCache.forEach((p, idx) => {
     const card = document.createElement('div');
