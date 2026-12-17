@@ -2,9 +2,10 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbw4fV6Zmhop4eVZEkPBuYdTtG9mr17yoA6BjRqFxAypstctgS_oAPfx71qPkj3NT7_t/exec';
 
 const TABS = [
-  { id: 0, label: 'Biroja preces', icon: 'inventory_2' },
-  { id: 1, label: 'Atvaļinājumi', icon: 'description' },
-  { id: 2, label: 'Budžets', icon: 'business_center' }
+  { id: 0, label: 'Prombūtne', icon: 'description' },
+  { id: 1, label: 'Budžets', icon: 'business_center' },
+  { id: 2, label: 'Biroja preces', icon: 'inventory_2' },
+
 ];
 
 const STORAGE_KEY = 'sd_tabs_cache_v1';
@@ -140,7 +141,7 @@ function renderTabData(tabIndex, data) {
   document.getElementById('loader').style.display = 'none';
   document.getElementById('content').style.display = 'block';
   document.getElementById('sheetTitle').innerText =
-    data.title || (tabIndex === 1 ? 'Atvaļinājumi' : tabIndex === 2 ? 'Naudas plūsma 2026' : 'Tabula');
+    data.title || (tabIndex === 0 ? 'Prombūtne' : tabIndex === 1 ? 'Naudas plūsma 2026' : tabIndex === 2 ? 'Biroja preces' : 'Tabula');
   document.getElementById('sheetSub').innerText = data.sheetName ? 'Lapas: ' + data.sheetName : '';
 
   if (tabIndex === 0) {
