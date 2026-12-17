@@ -218,45 +218,88 @@ function renderOfficeMode(data) {
 function renderVacationMode(data) {
   productsCache = [];
 
-  document.getElementById('section1Label').innerText = '';
-  document.getElementById('section1Label').style.display = 'none';
-  document.getElementById('section2Label').style.display = 'none';
+  const s1 = document.getElementById('section1Label');
+  const s2 = document.getElementById('section2Label');
+  if (s1) {
+    s1.innerText = '';
+    s1.style.display = 'none';
+  }
+  if (s2) {
+    s2.style.display = 'none';
+  }
   document.getElementById('list2').innerHTML = '';
 
   const rawItems = Array.isArray(data.items) ? data.items : [];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  // Grupējam pēc darbinieka vārda, ja no API atnāk atsevišķas rindas katram periodam
   const groupedMap = new Map();
 
   rawItems.forEach((entry, idx) => {
-    const name = String(entry.name || '').trim();
+    const name = String(entry.name || entry.employee || entry.person || '').trim();
     if (!name) return;
+
+    const rawPeriod = entry.period || entry.dates || entry.range || '';
+    const startRaw = entry.startDate || entry.start || entry.from || '';
+    const endRaw = entry.endDate || entry.end || entry.to || '';
+    const startDate = parseFlexibleDate(startRaw) || parsePeriodStart(rawPeriod);
+    const endDate = parseFlexibleDate(endRaw) || parsePeriodEnd(rawPeriod);
+
+    const hasExplicitActiveFlag =
+      entry.isActiveToday === true ||
+      entry.isToday === true ||
+      entry.active === true ||
+      Boolean(entry.currentPeriod);
+
+    const matchesToday =
+      startDate && endDate
+        ? (startDate <= today && today <= endDate)
+        : startDate
+          ? (startDate <= today)
+          : true;
+
+    const isActive = hasExplicitActiveFlag || matchesToday;
+    const activePeriodLabel =
+      entry.currentPeriod ||
+      rawPeriod ||
+      (startRaw && endRaw ? `${startRaw} - ${endRaw}` : startRaw || '');
+
+    const nextPeriodLabel =
+      entry.nextPeriod ||
+      entry.upcomingPeriod ||
+      entry.next ||
+      '';
 
     if (!groupedMap.has(name)) {
       groupedMap.set(name, {
         name,
-        currentPeriod: entry.currentPeriod || '',
-        nextPeriod: entry.nextPeriod || '',
-        isActiveToday: Boolean(entry.isActiveToday),
-        details: entry.details || '',
+        currentPeriod: isActive ? activePeriodLabel : '',
+        nextPeriod: !isActive && activePeriodLabel ? activePeriodLabel : nextPeriodLabel,
+        isActiveToday: isActive,
+        details: entry.details || entry.note || '',
         periods: [],
         sourceIndex: idx
       });
     }
 
     const person = groupedMap.get(name);
-    if (entry.currentPeriod) person.currentPeriod = entry.currentPeriod;
-    if (entry.nextPeriod) person.nextPeriod = entry.nextPeriod;
-    if (entry.isActiveToday) person.isActiveToday = true;
-    if (entry.details && !person.details) person.details = entry.details;
+    if (isActive) {
+      person.isActiveToday = true;
+      if (activePeriodLabel && !person.currentPeriod) {
+        person.currentPeriod = activePeriodLabel;
+      }
+      if (nextPeriodLabel && !person.nextPeriod) {
+        person.nextPeriod = nextPeriodLabel;
+      }
+    } else if (activePeriodLabel && !person.nextPeriod && startDate && startDate > today) {
+      person.nextPeriod = activePeriodLabel;
+    }
 
-    if (entry.period) {
+    if (activePeriodLabel) {
       person.periods.push({
-        label: entry.period,
-        startDate: parseLvDate(entry.startDate || entry.period),
-        endDate: parseLvDate(entry.endDate || entry.period)
+        label: activePeriodLabel,
+        startDate,
+        endDate
       });
     }
   });
@@ -279,18 +322,20 @@ function renderVacationMode(data) {
 
       if (activeIdx !== -1) {
         activeText = sorted[activeIdx].label;
-        const upcoming = sorted.slice(activeIdx + 1).find(p => p.startDate > today);
-        if (upcoming) nextText = upcoming.label;
-      } else if (person.isActiveToday && sorted[0]) {
-        activeText = sorted[0].label;
-        if (sorted[1]) nextText = sorted[1].label;
+        if (!nextText) {
+          const upcoming = sorted.slice(activeIdx + 1).find(p => p.startDate > today);
+          if (upcoming) nextText = upcoming.label;
+        }
+      } else if (person.isActiveToday) {
+        activeText = sorted[0]?.label || person.periods[0].label;
+        if (!nextText && sorted[1]) nextText = sorted[1].label;
       }
     }
 
-    if (activeText || person.isActiveToday) {
+    if (person.isActiveToday || activeText) {
       activePeople.push({
         ...person,
-        currentPeriod: activeText || person.period || '',
+        currentPeriod: activeText || '',
         nextPeriod: nextText || ''
       });
     }
@@ -340,6 +385,43 @@ function renderVacationMode(data) {
   });
 
   container.appendChild(card);
+}
+
+function parseFlexibleDate(input) {
+  if (!input) return null;
+  if (input instanceof Date && !isNaN(input)) {
+    return new Date(input.getFullYear(), input.getMonth(), input.getDate());
+  }
+  const str = String(input).trim();
+
+  // DD.MM.YYYY vai D.M.YYYY
+  const lvMatch = str.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (lvMatch) {
+    const d = new Date(Number(lvMatch[3]), Number(lvMatch[2]) - 1, Number(lvMatch[1]));
+    return isNaN(d) ? null : d;
+  }
+
+  // YYYY-MM-DD vai ISO
+  const isoMatch = str.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    const d = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+    return isNaN(d) ? null : d;
+  }
+
+  return null;
+}
+
+function parsePeriodStart(periodStr) {
+  if (!periodStr) return null;
+  const parts = String(periodStr).split(/\s*[-–—]\s*/);
+  return parseFlexibleDate(parts[0]);
+}
+
+function parsePeriodEnd(periodStr) {
+  if (!periodStr) return null;
+  const parts = String(periodStr).split(/\s*[-–—]\s*/);
+  if (parts.length < 2) return null;
+  return parseFlexibleDate(parts[parts.length - 1]);
 }
 
 function parseLvDate(input) {
