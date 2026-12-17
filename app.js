@@ -11,7 +11,7 @@ const TAB_CONFIG = {
 };
 
 const TABS = [
-  { id: 0, label: 'Prombūtne', icon: 'group' },
+  { id: 0, label: 'Prombūtne', icon: 'supervisor_account' },
   { id: 1, label: 'Biroja preces', icon: 'inventory_2' },
   { id: 2, label: 'Budžets', icon: 'account_balance_wallet' }
 ];

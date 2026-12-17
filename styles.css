@@ -696,11 +696,22 @@ input[type="checkbox"] {
 .parish-item-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   padding: 11px 16px;
   border-bottom: 1px solid #F0F2F5;
   transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.parish-item-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.parish-item-qty {
+  width: 36px;
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .parish-item-row:last-child {
