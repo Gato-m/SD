@@ -11,7 +11,7 @@ const TAB_CONFIG = {
 };
 
 const TABS = [
-  { id: 0, label: 'Prombūtne', icon: 'beach_access' },
+  { id: 0, label: 'Prombūtne', icon: 'group' },
   { id: 1, label: 'Biroja preces', icon: 'inventory_2' },
   { id: 2, label: 'Budžets', icon: 'account_balance_wallet' }
 ];
@@ -217,40 +217,159 @@ function renderOfficeMode(data) {
 
 function renderVacationMode(data) {
   productsCache = [];
-  vacationItemsCache = data.items || [];
 
-  const count = typeof data.totalOnLeave === 'number' ? data.totalOnLeave : vacationItemsCache.length;
-  const dateSuffix = data.dateLabel ? ` (${data.dateLabel})` : '';
-
-  document.getElementById('section1Label').innerText = `Šodien atvaļinājumā${dateSuffix}`;
+  document.getElementById('section1Label').innerText = '';
+  document.getElementById('section1Label').style.display = 'none';
   document.getElementById('section2Label').style.display = 'none';
   document.getElementById('list2').innerHTML = '';
 
+  const rawItems = Array.isArray(data.items) ? data.items : [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  // Grupējam pēc darbinieka vārda, ja no API atnāk atsevišķas rindas katram periodam
+  const groupedMap = new Map();
+
+  rawItems.forEach((entry, idx) => {
+    const name = String(entry.name || '').trim();
+    if (!name) return;
+
+    if (!groupedMap.has(name)) {
+      groupedMap.set(name, {
+        name,
+        currentPeriod: entry.currentPeriod || '',
+        nextPeriod: entry.nextPeriod || '',
+        isActiveToday: Boolean(entry.isActiveToday),
+        details: entry.details || '',
+        periods: [],
+        sourceIndex: idx
+      });
+    }
+
+    const person = groupedMap.get(name);
+    if (entry.currentPeriod) person.currentPeriod = entry.currentPeriod;
+    if (entry.nextPeriod) person.nextPeriod = entry.nextPeriod;
+    if (entry.isActiveToday) person.isActiveToday = true;
+    if (entry.details && !person.details) person.details = entry.details;
+
+    if (entry.period) {
+      person.periods.push({
+        label: entry.period,
+        startDate: parseLvDate(entry.startDate || entry.period),
+        endDate: parseLvDate(entry.endDate || entry.period)
+      });
+    }
+  });
+
+  const activePeople = [];
+
+  groupedMap.forEach(person => {
+    let activeText = person.currentPeriod;
+    let nextText = person.nextPeriod;
+
+    if (!activeText && person.periods.length > 0) {
+      const sorted = person.periods
+        .filter(p => p.startDate)
+        .sort((a, b) => a.startDate - b.startDate);
+
+      const activeIdx = sorted.findIndex(p => {
+        const end = p.endDate || p.startDate;
+        return p.startDate <= today && today <= end;
+      });
+
+      if (activeIdx !== -1) {
+        activeText = sorted[activeIdx].label;
+        const upcoming = sorted.slice(activeIdx + 1).find(p => p.startDate > today);
+        if (upcoming) nextText = upcoming.label;
+      } else if (person.isActiveToday && sorted[0]) {
+        activeText = sorted[0].label;
+        if (sorted[1]) nextText = sorted[1].label;
+      }
+    }
+
+    if (activeText || person.isActiveToday) {
+      activePeople.push({
+        ...person,
+        currentPeriod: activeText || person.period || '',
+        nextPeriod: nextText || ''
+      });
+    }
+  });
+
+  vacationItemsCache = activePeople;
+
+  const count = typeof data.totalOnLeave === 'number'
+    ? data.totalOnLeave
+    : activePeople.length;
+  const dateLabel = data.dateLabel || formatLvDate(today);
+
   const container = document.getElementById('list1');
   container.innerHTML = `
-    <div class="vacation-summary">
-      Atvaļinājumā šodien: <strong>${count}</strong>
+    <div class="vacation-section-header">
+      <div class="vacation-section-title">ŠODIEN ATVAĻINĀJUMĀ (${escapeHtml(dateLabel)})</div>
+      <div class="vacation-count-badge">${count}</div>
     </div>
   `;
 
-  if (vacationItemsCache.length === 0) {
+  if (activePeople.length === 0) {
     container.innerHTML += '<div class="empty-state">Šodien neviens darbinieks nav atvaļinājumā.</div>';
     return;
   }
 
-  vacationItemsCache.forEach((person, idx) => {
-    const card = document.createElement('div');
-    card.className = 'card card-clickable';
-    card.onclick = () => openVacationSheet(idx);
+  const card = document.createElement('div');
+  card.className = 'vacation-group-card';
 
-    card.innerHTML = `
-      <div class="card-info">
-        <span class="card-title">${person.name}</span>
+  activePeople.forEach((person, idx) => {
+    const row = document.createElement('div');
+    row.className = 'vacation-row';
+    row.onclick = () => openVacationSheet(idx);
+
+    const nextHtml = person.nextPeriod
+      ? `<span class="vacation-period-next">${escapeHtml(person.nextPeriod)}</span>`
+      : '';
+
+    row.innerHTML = `
+      <span class="vacation-person-name">${escapeHtml(person.name)}</span>
+      <div class="vacation-periods">
+        <span class="vacation-period-current">${escapeHtml(person.currentPeriod)}</span>
+        ${nextHtml}
       </div>
-      <div class="vacation-dates">${person.period}</div>
     `;
-    container.appendChild(card);
+
+    card.appendChild(row);
   });
+
+  container.appendChild(card);
+}
+
+function parseLvDate(input) {
+  if (!input) return null;
+  if (input instanceof Date && !isNaN(input)) {
+    return new Date(input.getFullYear(), input.getMonth(), input.getDate());
+  }
+  const str = String(input).trim();
+  const match = str.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const year = Number(match[3]);
+  const d = new Date(year, month, day);
+  return isNaN(d) ? null : d;
+}
+
+function formatLvDate(date) {
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const yyyy = date.getFullYear();
+  return `${dd}.${mm}.${yyyy}`;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function renderBudgetMode(data) {

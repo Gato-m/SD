@@ -563,3 +563,81 @@ input[type="checkbox"] {
 .budget-cat-card.is-depleted .budget-line-fill {
   background-color:#892300;
 }
+
+.vacation-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 10px;
+}
+
+.vacation-section-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.vacation-count-badge {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background-color: var(--primary);
+  color: var(--surface);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.vacation-group-card {
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.vacation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+
+.vacation-row + .vacation-row {
+  border-top: 1px solid #ECEFF1;
+}
+
+.vacation-person-name {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.vacation-periods {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.vacation-period-current {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.vacation-period-next {
+  font-size: 14px;
+  font-weight: 600;
+  color: #9E9E9E;
+}
