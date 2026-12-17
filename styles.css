@@ -570,6 +570,7 @@ input[type="checkbox"] {
   justify-content: space-between;
   gap: 12px;
   margin: 18px 0 10px;
+  padding: 0 15px;
 }
 
 .vacation-section-title {
@@ -578,7 +579,6 @@ input[type="checkbox"] {
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--text);
-  padding-left: 10px;
 }
 
 .vacation-count-badge {
@@ -641,4 +641,29 @@ input[type="checkbox"] {
   font-size: 14px;
   font-weight: 600;
   color: #c9c8c8;
+}
+
+.subview-switch {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.subview-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #D0D7DE;
+  border-radius: 10px;
+  background: var(--surface, #FFFFFF);
+  color: var(--text, #1F2328);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.subview-btn.active {
+  background: var(--primary, #D32F2F);
+  border-color: var(--primary, #D32F2F);
+  color: #FFFFFF;
 }
