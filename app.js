@@ -232,74 +232,55 @@ function renderVacationMode(data) {
   const rawItems = Array.isArray(data.items) ? data.items : [];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  const currentYear = today.getFullYear();
 
   const groupedMap = new Map();
 
   rawItems.forEach((entry, idx) => {
-    const name = String(entry.name || entry.employee || entry.person || '').trim();
-    if (!name) return;
+    if (!entry || entry.isComment === true || isRedColor(entry.color || entry.fontColor)) {
+      return;
+    }
 
-    const rawPeriod = entry.period || entry.dates || entry.range || '';
-    const startRaw = entry.startDate || entry.start || entry.from || '';
-    const endRaw = entry.endDate || entry.end || entry.to || '';
-    const startDate = parseFlexibleDate(startRaw) || parsePeriodStart(rawPeriod);
-    const endDate = parseFlexibleDate(endRaw) || parsePeriodEnd(rawPeriod);
+    const rawName = String(entry.name || entry.employee || entry.person || '').trim();
+    if (!rawName || isCommentText(rawName)) return;
 
-    const hasExplicitActiveFlag =
-      entry.isActiveToday === true ||
-      entry.isToday === true ||
-      entry.active === true ||
-      Boolean(entry.currentPeriod);
+    const rawPeriod = String(entry.period || entry.dates || entry.range || '').trim();
+    if (isCommentText(rawPeriod)) return;
 
-    const matchesToday =
+    const startDate =
+      parseFlexibleDate(entry.startDate || entry.start || entry.from) ||
+      parsePeriodStart(rawPeriod);
+    const endDate =
+      parseFlexibleDate(entry.endDate || entry.end || entry.to) ||
+      parsePeriodEnd(rawPeriod) ||
+      startDate;
+
+    const formattedLabel =
       startDate && endDate
-        ? (startDate <= today && today <= endDate)
-        : startDate
-          ? (startDate <= today)
-          : true;
+        ? formatPeriodRange(startDate, endDate, currentYear)
+        : rawPeriod;
 
-    const isActive = hasExplicitActiveFlag || matchesToday;
-    const activePeriodLabel =
-      entry.currentPeriod ||
-      rawPeriod ||
-      (startRaw && endRaw ? `${startRaw} - ${endRaw}` : startRaw || '');
-
-    const nextPeriodLabel =
-      entry.nextPeriod ||
-      entry.upcomingPeriod ||
-      entry.next ||
-      '';
-
-    if (!groupedMap.has(name)) {
-      groupedMap.set(name, {
-        name,
-        currentPeriod: isActive ? activePeriodLabel : '',
-        nextPeriod: !isActive && activePeriodLabel ? activePeriodLabel : nextPeriodLabel,
-        isActiveToday: isActive,
+    if (!groupedMap.has(rawName)) {
+      groupedMap.set(rawName, {
+        name: rawName,
         details: entry.details || entry.note || '',
         periods: [],
         sourceIndex: idx
       });
     }
 
-    const person = groupedMap.get(name);
-    if (isActive) {
-      person.isActiveToday = true;
-      if (activePeriodLabel && !person.currentPeriod) {
-        person.currentPeriod = activePeriodLabel;
-      }
-      if (nextPeriodLabel && !person.nextPeriod) {
-        person.nextPeriod = nextPeriodLabel;
-      }
-    } else if (activePeriodLabel && !person.nextPeriod && startDate && startDate > today) {
-      person.nextPeriod = activePeriodLabel;
-    }
+    const person = groupedMap.get(rawName);
+    if (entry.details && !person.details) person.details = entry.details;
 
-    if (activePeriodLabel) {
+    if (startDate || formattedLabel) {
       person.periods.push({
-        label: activePeriodLabel,
+        label: formattedLabel,
         startDate,
-        endDate
+        endDate,
+        isExplicitActive:
+          entry.isActiveToday === true ||
+          entry.isToday === true ||
+          entry.active === true
       });
     }
   });
@@ -307,38 +288,30 @@ function renderVacationMode(data) {
   const activePeople = [];
 
   groupedMap.forEach(person => {
-    let activeText = person.currentPeriod;
-    let nextText = person.nextPeriod;
+    const validPeriods = person.periods
+      .filter(p => p.startDate)
+      .sort((a, b) => a.startDate - b.startDate);
 
-    if (!activeText && person.periods.length > 0) {
-      const sorted = person.periods
-        .filter(p => p.startDate)
-        .sort((a, b) => a.startDate - b.startDate);
+    if (validPeriods.length === 0) return;
 
-      const activeIdx = sorted.findIndex(p => {
-        const end = p.endDate || p.startDate;
-        return p.startDate <= today && today <= end;
-      });
+    const activeIdx = validPeriods.findIndex(p => {
+      const end = p.endDate || p.startDate;
+      return p.isExplicitActive || (p.startDate <= today && today <= end);
+    });
 
-      if (activeIdx !== -1) {
-        activeText = sorted[activeIdx].label;
-        if (!nextText) {
-          const upcoming = sorted.slice(activeIdx + 1).find(p => p.startDate > today);
-          if (upcoming) nextText = upcoming.label;
-        }
-      } else if (person.isActiveToday) {
-        activeText = sorted[0]?.label || person.periods[0].label;
-        if (!nextText && sorted[1]) nextText = sorted[1].label;
-      }
-    }
+    if (activeIdx === -1) return;
 
-    if (person.isActiveToday || activeText) {
-      activePeople.push({
-        ...person,
-        currentPeriod: activeText || '',
-        nextPeriod: nextText || ''
-      });
-    }
+    const currentItem = validPeriods[activeIdx];
+    const nextItem = validPeriods
+      .slice(activeIdx + 1)
+      .find(p => p.startDate > today);
+
+    activePeople.push({
+      name: person.name,
+      currentPeriod: currentItem.label,
+      nextPeriod: nextItem ? nextItem.label : '',
+      details: person.details
+    });
   });
 
   vacationItemsCache = activePeople;
@@ -385,6 +358,51 @@ function renderVacationMode(data) {
   });
 
   container.appendChild(card);
+}
+
+function formatPeriodRange(startDate, endDate, currentYear) {
+  const sDay = String(startDate.getDate()).padStart(2, '0');
+  const sMonth = String(startDate.getMonth() + 1).padStart(2, '0');
+  const sYear = startDate.getFullYear();
+
+  const eDay = String(endDate.getDate()).padStart(2, '0');
+  const eMonth = String(endDate.getMonth() + 1).padStart(2, '0');
+  const eYear = endDate.getFullYear();
+
+  const isSameCurrentYear = sYear === currentYear && eYear === currentYear;
+
+  if (isSameCurrentYear) {
+    return `${sDay}.${sMonth} - ${eDay}.${eMonth}`;
+  }
+
+  return `${sDay}.${sMonth}.${sYear} - ${eDay}.${eMonth}.${eYear}`;
+}
+
+function isCommentText(text) {
+  const t = String(text || '').trim().toLowerCase();
+  if (!t) return false;
+  return (
+    t.startsWith('kļūda') ||
+    t.startsWith('kluda') ||
+    t.startsWith('jo ') ||
+    t.includes('svētku d') ||
+    t.includes('pietrūkst')
+  );
+}
+
+function isRedColor(color) {
+  if (!color) return false;
+  const c = String(color).trim().toLowerCase();
+  return (
+    c === '#ff0000' ||
+    c === '#f00' ||
+    c === '#d32f2f' ||
+    c === '#df1212' ||
+    c === 'red' ||
+    c.startsWith('rgb(255, 0') ||
+    c.startsWith('rgb(211, 47') ||
+    c.startsWith('rgb(223, 18')
+  );
 }
 
 function parseFlexibleDate(input) {
