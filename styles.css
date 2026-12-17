@@ -578,6 +578,7 @@ input[type="checkbox"] {
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--text);
+  padding-left: 10px;
 }
 
 .vacation-count-badge {
@@ -639,5 +640,5 @@ input[type="checkbox"] {
 .vacation-period-next {
   font-size: 14px;
   font-weight: 600;
-  color: #9E9E9E;
+  color: #c9c8c8;
 }

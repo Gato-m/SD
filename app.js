@@ -11,7 +11,7 @@ const TAB_CONFIG = {
 };
 
 const TABS = [
-  { id: 0, label: 'Prombūtne', icon: 'group' },
+  { id: 0, label: 'Prombūtne', icon: 'beach_access' },
   { id: 1, label: 'Biroja preces', icon: 'inventory_2' },
   { id: 2, label: 'Budžets', icon: 'account_balance_wallet' }
 ];
@@ -173,6 +173,7 @@ function renderOfficeMode(data) {
   productsCache = data.products || [];
   vacationItemsCache = [];
 
+  document.getElementById('section1Label').style.display = 'block';
   document.getElementById('section1Label').innerText = 'Kopējās preces (pasūtījumam)';
   document.getElementById('section2Label').style.display = 'block';
   document.getElementById('section2Label').innerText = 'Individuālie pieprasījumi (Piezīmes)';
@@ -225,9 +226,9 @@ function renderVacationMode(data) {
     s1.style.display = 'none';
   }
   if (s2) {
+    s2.innerText = '';
     s2.style.display = 'none';
   }
-  document.getElementById('list2').innerHTML = '';
 
   const rawItems = Array.isArray(data.items) ? data.items : [];
   const today = new Date();
@@ -349,8 +350,9 @@ function renderVacationMode(data) {
     : activePeople.length;
   const dateLabel = data.dateLabel || formatLvDate(today);
 
-  const container = document.getElementById('list1');
-  container.innerHTML = `
+  // 1. sekcija: Šodien atvaļinājumā
+  const container1 = document.getElementById('list1');
+  container1.innerHTML = `
     <div class="vacation-section-header">
       <div class="vacation-section-title">ŠODIEN ATVAĻINĀJUMĀ (${escapeHtml(dateLabel)})</div>
       <div class="vacation-count-badge">${count}</div>
@@ -358,34 +360,68 @@ function renderVacationMode(data) {
   `;
 
   if (activePeople.length === 0) {
-    container.innerHTML += '<div class="empty-state">Šodien neviens darbinieks nav atvaļinājumā.</div>';
-    return;
+    container1.innerHTML += '<div class="empty-state">Šodien neviens darbinieks nav atvaļinājumā.</div>';
+  } else {
+    const card = document.createElement('div');
+    card.className = 'vacation-group-card';
+
+    activePeople.forEach((person, idx) => {
+      const row = document.createElement('div');
+      row.className = 'vacation-row';
+      row.onclick = () => openVacationSheet(idx);
+
+      const nextHtml = person.nextPeriod
+        ? `<span class="vacation-period-next">${escapeHtml(person.nextPeriod)}</span>`
+        : '';
+
+      row.innerHTML = `
+        <span class="vacation-person-name">${escapeHtml(person.name)}</span>
+        <div class="vacation-periods">
+          <span class="vacation-period-current">${escapeHtml(person.currentPeriod)}</span>
+          ${nextHtml}
+        </div>
+      `;
+
+      card.appendChild(row);
+    });
+
+    container1.appendChild(card);
   }
 
-  const card = document.createElement('div');
-  card.className = 'vacation-group-card';
+  // 2. sekcija: Slimības lapa
+  const sickItems = Array.isArray(data.sickLeaveItems) ? data.sickLeaveItems : [];
+  const sickCount = typeof data.totalSickLeave === 'number'
+    ? data.totalSickLeave
+    : sickItems.length;
 
-  activePeople.forEach((person, idx) => {
-    const row = document.createElement('div');
-    row.className = 'vacation-row';
-    row.onclick = () => openVacationSheet(idx);
+  const container2 = document.getElementById('list2');
+  container2.innerHTML = `
+    <div class="vacation-section-header">
+      <div class="vacation-section-title">SLIMĪBAS LAPA</div>
+      <div class="vacation-count-badge">${sickCount}</div>
+    </div>
+  `;
 
-    const nextHtml = person.nextPeriod
-      ? `<span class="vacation-period-next">${escapeHtml(person.nextPeriod)}</span>`
-      : '';
+  if (sickItems.length === 0) {
+    container2.innerHTML += '<div class="empty-state">Šobrīd nav nevienas aktīvas slimības lapas.</div>';
+  } else {
+    const sickCard = document.createElement('div');
+    sickCard.className = 'vacation-group-card';
 
-    row.innerHTML = `
-      <span class="vacation-person-name">${escapeHtml(person.name)}</span>
-      <div class="vacation-periods">
-        <span class="vacation-period-current">${escapeHtml(person.currentPeriod)}</span>
-        ${nextHtml}
-      </div>
-    `;
+    sickItems.forEach(person => {
+      const row = document.createElement('div');
+      row.className = 'vacation-row';
+      row.innerHTML = `
+        <span class="vacation-person-name">${escapeHtml(person.name)}</span>
+        <div class="vacation-periods">
+          <span class="vacation-period-current">${escapeHtml(person.period || '')}</span>
+        </div>
+      `;
+      sickCard.appendChild(row);
+    });
 
-    card.appendChild(row);
-  });
-
-  container.appendChild(card);
+    container2.appendChild(sickCard);
+  }
 }
 
 function formatPeriodRange(startDate, endDate, currentYear) {
@@ -397,9 +433,7 @@ function formatPeriodRange(startDate, endDate, currentYear) {
   const eMonth = String(endDate.getMonth() + 1).padStart(2, '0');
   const eYear = endDate.getFullYear();
 
-  const isSameCurrentYear = sYear === currentYear && eYear === currentYear;
-
-  if (isSameCurrentYear) {
+  if (sYear === currentYear && eYear === currentYear) {
     return `${sDay}.${sMonth} - ${eDay}.${eMonth}`;
   }
 
@@ -440,14 +474,12 @@ function parseFlexibleDate(input) {
   }
   const str = String(input).trim();
 
-  // DD.MM.YYYY vai D.M.YYYY
   const lvMatch = str.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
   if (lvMatch) {
     const d = new Date(Number(lvMatch[3]), Number(lvMatch[2]) - 1, Number(lvMatch[1]));
     return isNaN(d) ? null : d;
   }
 
-  // YYYY-MM-DD vai ISO
   const isoMatch = str.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (isoMatch) {
     const d = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
@@ -468,21 +500,6 @@ function parsePeriodEnd(periodStr) {
   const parts = String(periodStr).split(/\s*[-–—]\s*/);
   if (parts.length < 2) return null;
   return parseFlexibleDate(parts[parts.length - 1]);
-}
-
-function parseLvDate(input) {
-  if (!input) return null;
-  if (input instanceof Date && !isNaN(input)) {
-    return new Date(input.getFullYear(), input.getMonth(), input.getDate());
-  }
-  const str = String(input).trim();
-  const match = str.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-  if (!match) return null;
-  const day = Number(match[1]);
-  const month = Number(match[2]) - 1;
-  const year = Number(match[3]);
-  const d = new Date(year, month, day);
-  return isNaN(d) ? null : d;
 }
 
 function formatLvDate(date) {
@@ -511,6 +528,7 @@ function renderBudgetMode(data) {
   const monthlyTotals = Array.isArray(data.monthlyTotals) ? data.monthlyTotals : new Array(12).fill(0);
   const categories = Array.isArray(data.categories) ? data.categories : [];
 
+  document.getElementById('section1Label').style.display = 'block';
   document.getElementById('section1Label').innerText = 'Budžeta izpilde pa mēnešiem';
   document.getElementById('section2Label').style.display = 'block';
   document.getElementById('section2Label').innerText = 'Tēriņu sadaļas';
@@ -624,6 +642,7 @@ function renderGenericMode(tabIndex, data) {
   productsCache = [];
   vacationItemsCache = [];
 
+  document.getElementById('section1Label').style.display = 'block';
   document.getElementById('section1Label').innerText = 'Ieraksti no tabulas';
   document.getElementById('section2Label').style.display = 'none';
   document.getElementById('list2').innerHTML = '';
