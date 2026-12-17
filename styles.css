@@ -145,7 +145,6 @@ body {
 .card {
   background: var(--surface);
   border-radius: 12px;
-  border-left: 5px solid var(--primary);
   padding: 14px 16px;
   margin-bottom: 13px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08);
@@ -167,11 +166,6 @@ body {
 .card.checked {
   opacity: 0.55;
   background-color: #FAFAFA;
-  border-left: none;
-}
-
-.card-parish {
-  border-left: 5px solid var(--primary);
 }
 
 .qty-circle {
@@ -512,7 +506,6 @@ input[type="checkbox"] {
   border-radius: 12px;
   padding: 12px 14px;
   margin-bottom: 11px;
-  border-left: 5px solid var(--primary);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 

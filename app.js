@@ -1,11 +1,19 @@
 // IEVIETO ŠEIT SAVU GOOGLE APPS SCRIPT WEB APP SAITI (beidzas ar /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbw4fV6Zmhop4eVZEkPBuYdTtG9mr17yoA6BjRqFxAypstctgS_oAPfx71qPkj3NT7_t/exec';
 
-const TABS = [
-  { id: 0, label: 'Prombūtne', icon: 'description' },
-  { id: 1, label: 'Budžets', icon: 'business_center' },
-  { id: 2, label: 'Biroja preces', icon: 'inventory_2' },
+const TAB_CONFIG = {
+  // 0. tabs: galvenais skats — Prombūtne (iepriekš 1. tabs)
+  0: { spreadsheetId: '16hoIgZSWfIR2FkdG-2_mIZCEoDcT22ulvKEe4OB5BAI', sheetIndex: 0, mode: 'vacation' },
+  // 1. tabs: Office / pašreizējā tabula (pēdējā lapa)
+  1: { spreadsheetId: null, sheetIndex: -1, mode: 'office' },
+  // 2. tabs: Naudas plūsma / Budžets
+  2: { spreadsheetId: '1SiE2BNBcWSqRGsuW3ossesLbIWMETK0CT2AEnm12gnk', sheetIndex: 0, mode: 'budget' }
+};
 
+const TABS = [
+  { id: 0, label: 'Prombūtne', icon: 'beach_access' },
+  { id: 1, label: 'Biroja preces', icon: 'inventory_2' },
+  { id: 2, label: 'Budžets', icon: 'account_balance_wallet' }
 ];
 
 const STORAGE_KEY = 'sd_tabs_cache_v1';
@@ -140,15 +148,21 @@ async function switchTab(tabIndex, forceRefresh = false) {
 function renderTabData(tabIndex, data) {
   document.getElementById('loader').style.display = 'none';
   document.getElementById('content').style.display = 'block';
-  document.getElementById('sheetTitle').innerText =
-    data.title || (tabIndex === 0 ? 'Prombūtne' : tabIndex === 1 ? 'Naudas plūsma 2026' : tabIndex === 2 ? 'Biroja preces' : 'Tabula');
+
+  const mode = TAB_CONFIG[tabIndex]?.mode || data.mode || 'generic';
+  const fallbackTitle =
+    mode === 'vacation' ? 'Prombūtne' :
+      mode === 'office' ? 'Biroja preces' :
+        mode === 'budget' ? 'Naudas plūsma 2026' : 'Tabula';
+
+  document.getElementById('sheetTitle').innerText = data.title || fallbackTitle;
   document.getElementById('sheetSub').innerText = data.sheetName ? 'Lapas: ' + data.sheetName : '';
 
-  if (tabIndex === 0) {
-    renderOfficeMode(data);
-  } else if (tabIndex === 1) {
+  if (mode === 'vacation') {
     renderVacationMode(data);
-  } else if (tabIndex === 2) {
+  } else if (mode === 'office') {
+    renderOfficeMode(data);
+  } else if (mode === 'budget') {
     renderBudgetMode(data);
   } else {
     renderGenericMode(tabIndex, data);
@@ -172,7 +186,8 @@ function renderOfficeMode(data) {
     card.onclick = () => openBreakdown(idx);
 
     card.innerHTML = `
-    <div class="qty-circle"><span class="qty-value">${p.total}</span></div>      <div class="card-info">
+      <div class="qty-circle"><span class="qty-value">${p.total}</span></div>
+      <div class="card-info">
         <span class="card-title">${p.name}</span>
       </div>
       <input type="checkbox" ${p.isChecked ? 'checked' : ''}
@@ -242,8 +257,8 @@ function renderBudgetMode(data) {
   productsCache = [];
   vacationItemsCache = [];
 
-  const totalBudget = Number(data.totalBudget) || 0;
-  const totalSpent = Number(data.totalSpent) || 0;
+  const totalBudget = Number(data.summary?.budget ?? data.totalBudget) || 0;
+  const totalSpent = Number(data.summary?.spent ?? data.totalSpent) || 0;
   const isOverspent = Boolean(data.isOverspent || (totalBudget > 0 && totalSpent > totalBudget));
   const displayAmount = isOverspent ? Math.max(0, totalSpent - totalBudget) : totalSpent;
   const monthlyTotals = Array.isArray(data.monthlyTotals) ? data.monthlyTotals : new Array(12).fill(0);
