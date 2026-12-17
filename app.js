@@ -260,9 +260,25 @@ function renderVacationMode(data) {
         ? formatPeriodRange(startDate, endDate, currentYear)
         : rawPeriod;
 
+    const isExplicitActive =
+      entry.isActiveToday === true ||
+      entry.isToday === true ||
+      entry.active === true ||
+      Boolean(entry.currentPeriod);
+
+    const matchesToday =
+      startDate && endDate
+        ? (startDate <= today && today <= endDate)
+        : false;
+
+    const isActive = isExplicitActive || matchesToday || (!startDate && Boolean(rawPeriod));
+
     if (!groupedMap.has(rawName)) {
       groupedMap.set(rawName, {
         name: rawName,
+        currentPeriod: entry.currentPeriod || (isActive ? formattedLabel : ''),
+        nextPeriod: entry.nextPeriod || '',
+        isActiveToday: isActive,
         details: entry.details || entry.note || '',
         periods: [],
         sourceIndex: idx
@@ -270,6 +286,9 @@ function renderVacationMode(data) {
     }
 
     const person = groupedMap.get(rawName);
+    if (isActive) person.isActiveToday = true;
+    if (entry.currentPeriod && !person.currentPeriod) person.currentPeriod = entry.currentPeriod;
+    if (entry.nextPeriod && !person.nextPeriod) person.nextPeriod = entry.nextPeriod;
     if (entry.details && !person.details) person.details = entry.details;
 
     if (startDate || formattedLabel) {
@@ -277,10 +296,7 @@ function renderVacationMode(data) {
         label: formattedLabel,
         startDate,
         endDate,
-        isExplicitActive:
-          entry.isActiveToday === true ||
-          entry.isToday === true ||
-          entry.active === true
+        isExplicitActive: isActive
       });
     }
   });
@@ -288,30 +304,42 @@ function renderVacationMode(data) {
   const activePeople = [];
 
   groupedMap.forEach(person => {
-    const validPeriods = person.periods
+    const datedPeriods = person.periods
       .filter(p => p.startDate)
       .sort((a, b) => a.startDate - b.startDate);
 
-    if (validPeriods.length === 0) return;
+    let activeText = person.currentPeriod;
+    let nextText = person.nextPeriod;
 
-    const activeIdx = validPeriods.findIndex(p => {
-      const end = p.endDate || p.startDate;
-      return p.isExplicitActive || (p.startDate <= today && today <= end);
-    });
+    if (datedPeriods.length > 0) {
+      const activeIdx = datedPeriods.findIndex(p => {
+        const end = p.endDate || p.startDate;
+        return p.startDate <= today && today <= end;
+      });
 
-    if (activeIdx === -1) return;
+      if (activeIdx !== -1) {
+        if (!activeText) activeText = datedPeriods[activeIdx].label;
+        if (!nextText) {
+          const upcoming = datedPeriods.slice(activeIdx + 1).find(p => p.startDate > today);
+          if (upcoming) nextText = upcoming.label;
+        }
+      } else if (person.isActiveToday) {
+        const fallbackPeriod = datedPeriods[datedPeriods.length - 1];
+        if (!activeText) activeText = fallbackPeriod.label;
+      }
+    } else if (person.isActiveToday && !activeText) {
+      const undatable = person.periods.find(p => p.label);
+      if (undatable) activeText = undatable.label;
+    }
 
-    const currentItem = validPeriods[activeIdx];
-    const nextItem = validPeriods
-      .slice(activeIdx + 1)
-      .find(p => p.startDate > today);
-
-    activePeople.push({
-      name: person.name,
-      currentPeriod: currentItem.label,
-      nextPeriod: nextItem ? nextItem.label : '',
-      details: person.details
-    });
+    if (person.isActiveToday || activeText) {
+      activePeople.push({
+        name: person.name,
+        currentPeriod: activeText,
+        nextPeriod: nextText,
+        details: person.details
+      });
+    }
   });
 
   vacationItemsCache = activePeople;
