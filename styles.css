@@ -420,83 +420,99 @@ input[type="checkbox"] {
 
 /* === 3. TABS: BUDŽETS / NAUDAS PLŪSMA === */
 .budget-gauge-card {
-  background: var(--surface);
+  background: var(--surface, #FFFFFF);
   border-radius: 14px;
-  padding: 18px 16px 14px 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08);
-  margin-bottom: 16px;
+  padding: 18px 16px 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
 }
 
 .gauge-wrap {
   position: relative;
   width: 100%;
   max-width: 340px;
+  aspect-ratio: 340 / 175;
   margin: 0 auto;
 }
 
 .gauge-svg {
-  width: 100%;
-  height: auto;
   display: block;
-  overflow: visible;
+  width: 100%;
+  height: 100%;
 }
 
 .gauge-center-text {
   position: absolute;
   left: 50%;
+  bottom: 4px;
   transform: translateX(-50%);
-  text-align: center;
   width: 100%;
-  pointer-events: none;
+  max-width: 240px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  text-align: center;
   line-height: 1.2;
+  pointer-events: none;
 }
 
 .gauge-label {
   font-size: 12px;
-  color: var(--text-muted);
-  margin-bottom: 2px;
+  color: var(--text-muted, #757575);
+  text-transform: lowercase;
 }
 
 .gauge-annual {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-muted);
-  margin-bottom: 2px;
+  font-size: clamp(14px, 3.8vw, 18px);
+  font-weight: 700;
+  color: var(--text-main, #212121);
+  margin-top: 2px;
+  white-space: nowrap;
 }
 
 .gauge-currency-sm {
-  font-size: 11px;
+  font-size: 0.72em;
   font-weight: 500;
   margin-left: 3px;
+  color: var(--text-muted, #757575);
 }
 
 .gauge-status {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-main);
-  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted, #757575);
+  margin-top: 6px;
 }
 
 .gauge-status.overspent {
-  color: var(--primary);
-  font-weight: 700;
+  color: var(--primary, #df1212);
 }
 
 .gauge-amount {
-  font-size: 24px;
+  font-size: clamp(18px, 5vw, 24px);
   font-weight: 700;
-  color: var(--primary);
-  line-height: 1.15;
+  color: var(--text-main, #212121);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .gauge-amount.overspent {
-  color: var(--primary);
+  color: var(--primary, #df1212);
 }
 
-.gauge-currency {
-  font-size: 15px;
-  font-weight: 600;
-  margin-left: 3px;
+@media (max-width: 380px) {
+  .budget-gauge-card {
+    padding: 14px 10px 12px;
+  }
+
+  .gauge-wrap {
+    max-width: 290px;
+  }
+
+  .gauge-center-text {
+    bottom: 2px;
+    max-width: 205px;
+  }
 }
 
 .budget-cat-card {
