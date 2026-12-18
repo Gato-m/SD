@@ -444,7 +444,7 @@ input[type="checkbox"] {
 .gauge-center-text {
   position: absolute;
   left: 50%;
-  bottom: 4px;
+  bottom: 6px;
   transform: translateX(-50%);
   width: 100%;
   max-width: 240px;
